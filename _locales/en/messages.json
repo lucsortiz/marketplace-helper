@@ -45,7 +45,7 @@
     "message": "Go to your own Vinted wardrobe"
   },
   "uiWardrobeText": {
-    "message": "Relist and Relist all appear in your own wardrobe, beside Vinted’s actions. Choose an item or start a batch."
+    "message": "Republish and Republish multiple appear in your own wardrobe, beside Vinted’s actions. Choose an item or start a batch."
   },
   "uiWardrobeAside": {
     "message": "A complete local copy is checked before anything is deleted. If a step fails, find the item in Listings to republish."

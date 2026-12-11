@@ -597,3 +597,26 @@ test('a refreshed wardrobe reclaims its scan without losing saved pages', async 
   const completed = await e.call('scan-complete', { sourceAccountId: '123', scanId: resumed.scanId }, refreshed);
   assert.equal(completed.scanned, 2);
 });
+
+test('a new price chosen in the dialog is sent to Vinted, verified, and the original deleted', async () => {
+  const e = await engine();
+  assert.deepEqual({ ...(await e.call('set-price', { key, newPrice: '12.499' })) }, { newPrice: 12.5 });
+  const result = await e.run();
+  assert.equal(result.ok, true);
+  assert.equal(e.stats().created.price, 12.5);
+  assert.equal(e.stats().deletions, 1);
+});
+test('without a new price the listing keeps its current price', async () => {
+  const e = await engine();
+  await e.call('set-price', { key, newPrice: null });
+  assert.equal((await e.run()).ok, true);
+  assert.equal(e.stats().created.price, 15);
+});
+test('set-price rejects invalid amounts and anything after creation was requested', async () => {
+  const e = await engine();
+  for (const bad of [0, -3, 'abc', 2000000]) await assert.rejects(e.call('set-price', { key, newPrice: bad }), { code: 'price' });
+  await assert.rejects(e.call('set-price', { key: `${origin}|123|999`, newPrice: 10 }), { code: 'forbidden' });
+  const { lease } = await e.call('acquire');
+  await e.call('patch', { lease, key, values: { stage: 'create-requested' } });
+  await assert.rejects(e.call('set-price', { key, newPrice: 10 }), { code: 'uncertain' });
+});

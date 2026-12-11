@@ -25,15 +25,17 @@ Para probar exactamente lo que subirás a la Store: `npm ci && npm run build`, d
 - [ ] El popup se abre desde el icono y muestra volumen 0 / 0.
 - [ ] **Ajustes**: aparecen los valores por defecto (6 min, 8/h, 40/día, 72 h, horas de descanso 1–8) y se guardan al cambiarlos.
 - [ ] El selector de idioma cambia a español, inglés, francés e italiano.
-- [ ] En tu armario de Vinted (`https://www.vinted.es/member/<tu-id>`), con la sesión iniciada, aparecen los botones **Republicar** en cada anuncio y **Republicar todo** en la cabecera.
+- [ ] En tu armario de Vinted (`https://www.vinted.es/member/<tu-id>`), con la sesión iniciada, aparecen los botones **Republicar** en cada anuncio y **Republicar varios** en la cabecera.
 - [ ] En `chrome://extensions` → Marketplace Helper → **Errores** no aparece nada en rojo.
 
 ### Republicar de verdad (riesgo bajo, pero real)
 
 Vinted prohíbe republicar en bloque y limita tener varias cuentas, así que la opción más prudente es probar con **uno o dos artículos de tu propia cuenta**, con los ajustes por defecto, y no repetir en varios días. Lee `docs/ANTI_BAN.md` antes.
 
+- [ ] Pulsa **Republicar** en un artículo: se abre un diálogo con su miniatura y precio. Prueba **−10 %** (el precio nuevo baja y el actual aparece tachado) y **↺** (vuelve al actual). Pulsa **Cancelar**: no debe pasar nada.
+- [ ] **Republicar varios**: tras escanear el armario sale la lista con casillas, miniaturas y precios; desmarca algunos, aplica **−5 %** a los seleccionados y comprueba que el botón dice «Republicar N». Cancela sin republicar.
 - [ ] Pulsa **Republicar** en un artículo que lleve tiempo sin vistas. Las fases (copia local → fotos → creando → verificando → eliminando el original) se muestran en el botón.
-- [ ] El anuncio nuevo aparece en el armario con las mismas fotos, título, precio y descripción; el original desaparece.
+- [ ] El anuncio nuevo aparece en el armario con las mismas fotos, título y descripción, y con el precio elegido en el diálogo; el original desaparece.
 - [ ] Con la pestaña en primer plano, unos segundos después del ✅ aparece «Actualizando tu armario…» y la página se recarga mostrando el anuncio nuevo.
 - [ ] Con la pestaña en segundo plano, al volver aparece arriba la barra «N anuncio(s) republicado(s)…» con **Actualizar**; al pulsarlo se recarga el armario.
 - [ ] El popup muestra 1 en «última hora».

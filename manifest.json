@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
   "short_name": "__MSG_extensionShortName__",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "__MSG_extensionDescription__",
   "default_locale": "en",
   "minimum_chrome_version": "148",
@@ -177,6 +177,7 @@
         "src/vintedApi.js",
         "src/reportingSanitizer.js",
         "src/errorReporter.js",
+        "src/republishDialog.js",
         "src/dom.js",
         "src/republishEngine.js",
         "src/content.js"

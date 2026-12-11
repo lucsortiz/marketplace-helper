@@ -181,6 +181,12 @@
       item_url: safeHttps(item.item_url, 1000),
     };
   }
+  // A new price: a positive amount with at most two decimals (null = keep).
+  function cleanPrice(value) {
+    if (value == null || value === '') return null;
+    const amount = Math.round(Number(value) * 100) / 100;
+    return Number.isFinite(amount) && amount > 0 && amount <= 1000000 ? amount : null;
+  }
   function cleanDiagnostic(value) {
     if (!value || typeof value !== 'object') return null;
     const strings = ['phase', 'check', 'stage', 'transport', 'method', 'requestType', 'cleanupStatus', 'cleanupReason', 'cleanupCheck', 'responseType', 'nextAction'];
@@ -511,6 +517,17 @@
           if (rJob.status !== 'error' || rJob.resolved) return { retained: true };
           await patchJob(rJob.key, { resolved: true, resolvedAt: Date.now(), resolvedBy: msg.by === 'issue' ? 'issue' : 'manual' });
           return {};
+        }
+        case 'set-price': {
+          // Price chosen in the republish dialog. Only before anything was
+          // created on Vinted; null keeps the listing's current price.
+          const job = await JobStore.get(msg.key);
+          if (!job || job.origin !== origin || job.done) throw error('forbidden');
+          if (!['queued', 'backed-up', 'rolled-back'].includes(job.stage)) throw error('uncertain');
+          const newPrice = cleanPrice(msg.newPrice);
+          if (msg.newPrice != null && newPrice == null) throw error('price');
+          await patchJob(job.key, { newPrice });
+          return { newPrice };
         }
         case 'forget': {
           if (!trusted) {

@@ -4,7 +4,7 @@ Extensión de Chrome (Manifest V3) **no oficial** para republicar tus propios an
 
 > **No está afiliada a Vinted.** Las condiciones de uso de Vinted prohíben usar herramientas externas no autorizadas y borrar y volver a publicar el mismo artículo varias veces o en bloque. Usar esta extensión puede provocar restricciones o el cierre de la cuenta. Lee [docs/ANTI_BAN.md](docs/ANTI_BAN.md) antes de usarla.
 
-Versión actual: **1.0.2** · Repositorio: <https://github.com/lucsortiz/marketplace-helper>
+Versión actual: **1.1.0** · Repositorio: <https://github.com/lucsortiz/marketplace-helper>
 
 ## Licencia
 
@@ -12,8 +12,8 @@ MIT © lucsortiz. Ver [LICENSE](LICENSE).
 
 ## Funciones
 
-- **Republicar** un anuncio desde su botón en el armario.
-- **Republicar todo**: cola con pausas aleatorias, límites por hora/día y pausas largas periódicas.
+- **Republicar** un anuncio desde su botón en el armario, con la opción de ponerle un precio nuevo antes.
+- **Republicar varios**: lista de tus anuncios activos con miniatura y precio; eliges cuáles republicar y, si quieres, un precio nuevo (con atajos −5 %, −10 %, −15 %). Después, cola con pausas aleatorias, límites por hora/día y pausas largas periódicas.
 - Copia local (datos + fotos) verificada **antes** de borrar el original.
 - Recarga el armario tras cada republicación correcta si la pestaña tiene el foco (la cola se reanuda sola).
 - Anuncios con error en `pending.html`: revisar, exportar, importar o reanudar.

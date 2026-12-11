@@ -514,5 +514,8 @@
   },
   "uiErrorItemCooldown": {
     "message": "Este artículo se republicó hace poco. Espera al periodo mínimo entre republicaciones del mismo artículo."
+  },
+  "uiOpenWardrobe": {
+    "message": "Abrir mi armario"
   }
 }

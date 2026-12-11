@@ -514,5 +514,8 @@
   },
   "uiErrorItemCooldown": {
     "message": "This item was relisted recently. Wait for the minimum period between relists of the same item."
+  },
+  "uiOpenWardrobe": {
+    "message": "Open my wardrobe"
   }
 }

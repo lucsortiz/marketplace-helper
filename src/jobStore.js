@@ -1,7 +1,7 @@
 // Extension-owned IndexedDB. A complete backup and its photo bytes commit together.
 (function (root) {
   'use strict';
-  const DB = 'vinted-republish-backups';
+  const DB = 'marketplace-helper-backups';
   let opened;
   function database() {
     if (!opened) opened = new Promise((resolve, reject) => {

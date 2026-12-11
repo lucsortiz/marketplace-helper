@@ -1,6 +1,6 @@
 // src/vintedApi.js — Client API Vinted : jetons, endpoints, construction des payloads.
 (function () {
-  const NS = (window.__VintedRelister = window.__VintedRelister || {});
+  const NS = (window.__MarketplaceHelper = window.__MarketplaceHelper || {});
   const ORIGIN = location.origin;
   const apiLoadedAt = Date.now();
   let currentAccountCache = null;

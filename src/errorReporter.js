@@ -1,6 +1,6 @@
 // Capture only a bounded, sanitized local report. Network submission is manual.
 (function () {
-  const NS = window.__VintedRelister = window.__VintedRelister || {};
+  const NS = window.__MarketplaceHelper = window.__MarketplaceHelper || {};
   function compactTrace(trace) {
     if (!trace || typeof trace !== 'object') return null;
     const row = value => {

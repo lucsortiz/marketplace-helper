@@ -1,5 +1,5 @@
 (function () {
-  const NS = window.__VintedRelister = window.__VintedRelister || {};
+  const NS = window.__MarketplaceHelper = window.__MarketplaceHelper || {};
   const catalogs = {};
   let preferred = 'auto';
   function language(value) {

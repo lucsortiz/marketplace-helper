@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Marketplace Helper: a clothes hanger whose hook curls into a circular arrow. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#1F2A44" stroke-width="15">
+      <path d="M64 60 L22 92 Q17 97 25 97 L103 97 Q111 97 106 92 Z"/>
+      <path d="M64 60 L64 50 A16 16 0 1 1 79.8 36.8"/>
+    </g>
+    <g stroke="#D9734E" stroke-width="8">
+      <path d="M64 60 L22 92 Q17 97 25 97 L103 97 Q111 97 106 92 Z"/>
+      <path d="M64 60 L64 50 A16 16 0 1 1 79.8 36.8"/>
+    </g>
+  </g>
+  <path d="M78.4 46.2 L89.2 37.6 L71.0 34.4 Z" fill="#D9734E" stroke="#1F2A44" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M100 17 l2.6 6.4 6.4 2.6 -6.4 2.6 -2.6 6.4 -2.6 -6.4 -6.4 -2.6 6.4 -2.6 z" fill="#8FB59A" stroke="#1F2A44" stroke-width="2" stroke-linejoin="round"/>
+</svg>

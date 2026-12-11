@@ -1,4 +1,4 @@
-// Account-protection guards added in this fork (see docs/ANTI_BAN.md).
+// Account-protection guards (see docs/ANTI_BAN.md).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const NS = window.__VintedRelister;
+  const NS = window.__MarketplaceHelper;
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   const fail = (code, status, diagnostic) => Object.assign(new Error(code), { code, status, ...(diagnostic ? { diagnostic } : {}) });
   function enrich(error, diagnostic) {

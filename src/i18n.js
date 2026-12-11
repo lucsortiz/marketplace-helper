@@ -10,7 +10,7 @@
 // traduits dans 23 langues. Les autres messages ont une version française
 // et anglaise, avec repli anglais pour les langues non encore relues.
 (function () {
-  const NS = (window.__VintedRelister = window.__VintedRelister || {});
+  const NS = (window.__MarketplaceHelper = window.__MarketplaceHelper || {});
 
   const STRINGS = {
     fr: { relistButton: 'Republier', relistAllButton: 'Tout republier', articles: 'articles', preparing: 'Préparation…', nothingToRelist: 'Aucun article actif à republier.', clickToCancel: 'Cliquer pour annuler' , staleSizeNotice: 'Taille non reconnue par Vinted (ancien identifiant, remplacé depuis). Resélectionne-la sur sa fiche, puis réessaie. Rien n\'a été modifié ni supprimé.', staleSizeViewButton: 'Voir l\'article', },

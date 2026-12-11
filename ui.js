@@ -1,6 +1,6 @@
 (async function () {
   'use strict';
-  const NS = window.__VintedRelister;
+  const NS = window.__MarketplaceHelper;
   const $ = selector => document.querySelector(selector);
   const t = (key, vars) => NS.t(`ui${key}`, vars);
   const page = document.body.dataset.page;
@@ -47,7 +47,7 @@
   installClickLogger();
   function welcomeConfetti() {
     if (page !== 'welcome') return;
-    const colors = ['#007782', '#f2a43a', '#ef6f61', '#78b6a9', '#e3c24d'];
+    const colors = ['#D9734E', '#E9C46A', '#8FB59A', '#1F2A44', '#F3E3D3'];
     const origin = document.querySelector('.hero h1')?.getBoundingClientRect();
     for (let i = 0; i < 64; i++) {
       const piece = document.createElement('i'); piece.className = 'confetti-piece';

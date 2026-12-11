@@ -1,7 +1,7 @@
 // ISOLATED-world adapter. Only a single HTTP request crosses each MessagePort.
 (function () {
   'use strict';
-  const NS = window.__VintedRelister = window.__VintedRelister || {};
+  const NS = window.__MarketplaceHelper = window.__MarketplaceHelper || {};
   const pending = new Set();
   const failure = (message, check, name = 'Error') => Object.assign(new Error(message), {
     name, diagnostic: { phase: 'network', check },
@@ -15,7 +15,7 @@
     }
     const { signal } = options;
     if (signal?.aborted) throw abortError();
-    const request = { type: 'vinted-republish:page-fetch:v1', id: crypto.randomUUID(), url: target.href,
+    const request = { type: 'marketplace-helper:page-fetch:v1', id: crypto.randomUUID(), url: target.href,
       method: options.method || 'GET', headers: [...new Headers(options.headers)],
       credentials: options.credentials || 'include' };
     if (options.body instanceof FormData) {

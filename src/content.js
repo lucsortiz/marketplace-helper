@@ -1,6 +1,6 @@
 // src/content.js — Orchestre le bouton Relist et son flux de bout en bout.
 (function () {
-  const NS = window.__VintedRelister;
+  const NS = window.__MarketplaceHelper;
   let savedErrorsByItem = new Map();
   let showTransferButton = false;
   let bulkRunning = false; // true only while queueAllItems is scanning/seeding, before hand-off to the queue
@@ -23,10 +23,10 @@
   }
 
   function installInjectedClickLogger() {
-    if (window.__VintedRelisterClickLoggerInstalled) return;
-    window.__VintedRelisterClickLoggerInstalled = true;
+    if (window.__MarketplaceHelperClickLoggerInstalled) return;
+    window.__MarketplaceHelperClickLoggerInstalled = true;
     document.addEventListener('click', event => {
-      const target = event.target.closest('.vinted-republish-btn, .vinted-relist-all-btn, .vinted-transfer-account-btn, .vinted-relist-notice__btn, .vinted-relist-notice__close, .vinted-relist-modal__button');
+      const target = event.target.closest('.marketplace-helper-btn, .vinted-relist-all-btn, .vinted-transfer-account-btn, .vinted-relist-notice__btn, .vinted-relist-notice__close, .vinted-relist-modal__button');
       if (!target) return;
       const label = target.innerText || target.textContent || target.getAttribute('aria-label') || target.title || '';
       chrome.runtime.sendMessage({
@@ -123,12 +123,12 @@
   }
 
   function setCancelVisual(btn, active) {
-    const icon = btn.querySelector('.vinted-republish-app-icon');
+    const icon = btn.querySelector('.marketplace-helper-app-icon');
     if (icon) icon.hidden = active;
-    let cancelIcon = btn.querySelector('.vinted-republish-cancel-icon');
+    let cancelIcon = btn.querySelector('.marketplace-helper-cancel-icon');
     if (active && !cancelIcon) {
       cancelIcon = document.createElement('span');
-      cancelIcon.className = 'vinted-republish-cancel-icon';
+      cancelIcon.className = 'marketplace-helper-cancel-icon';
       cancelIcon.textContent = '❌';
       cancelIcon.setAttribute('aria-hidden', 'true');
       const label = btn.querySelector('.web_ui__Button__label');
@@ -196,7 +196,7 @@
   }
 
   function applySavedErrorButtons() {
-    document.querySelectorAll('.vinted-republish-btn').forEach(btn => {
+    document.querySelectorAll('.marketplace-helper-btn').forEach(btn => {
       if (btn.classList.contains('is-loading')) return;
       const itemId = NS.findClosestItemId(btn);
       const job = itemId && savedErrorsByItem.get(String(itemId));
@@ -487,7 +487,7 @@
   }
 
   function buttonForItem(itemId) {
-    return [...document.querySelectorAll('.vinted-republish-btn')]
+    return [...document.querySelectorAll('.marketplace-helper-btn')]
       .find(button => NS.findClosestItemId(button) === String(itemId)) || null;
   }
 
@@ -715,10 +715,10 @@
       summary.hidden = true;
       summary.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openQueueOverview(); });
     }
-    let row = heading.closest('.vinted-republish-heading-actions');
+    let row = heading.closest('.marketplace-helper-heading-actions');
     if (!row) {
       row = document.createElement('div');
-      row.className = 'vinted-republish-heading-actions';
+      row.className = 'marketplace-helper-heading-actions';
       heading.parentElement.insertBefore(row, heading);
       row.appendChild(heading);
     }
@@ -783,14 +783,14 @@
     const bumped = NS.getBumpButtons();
     let injected = 0;
     for (const b of bumped) {
-      const existing = b.parentElement && b.parentElement.querySelector('.vinted-republish-btn');
+      const existing = b.parentElement && b.parentElement.querySelector('.marketplace-helper-btn');
       if (existing) continue;
       const btn = NS.makeButton(NS.i18n().relistButton);
-      btn.classList.add('vinted-republish-btn');
+      btn.classList.add('marketplace-helper-btn');
       btn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); republishFromButton(btn); });
       if (b.parentElement) {
         const spacer = document.createElement('div');
-        spacer.classList.add('vinted-republish-spacer');
+        spacer.classList.add('marketplace-helper-spacer');
         spacer.style.height = '8px'; spacer.style.width = '100%';
         b.parentElement.appendChild(spacer);
         b.parentElement.appendChild(btn);
@@ -925,8 +925,8 @@
     await NS.localeReady;
     NS.resetLanguage?.();
     document.addEventListener('republish:language', () => {
-      document.querySelectorAll('.vinted-republish-btn.is-error').forEach(btn => NS.setButtonText(btn, NS.i18n().errorDetailsButton));
-      document.querySelectorAll('.vinted-republish-btn:not(.is-loading):not(.is-republished):not(.is-error)').forEach(btn => NS.setButtonText(btn, NS.i18n().relistButton));
+      document.querySelectorAll('.marketplace-helper-btn.is-error').forEach(btn => NS.setButtonText(btn, NS.i18n().errorDetailsButton));
+      document.querySelectorAll('.marketplace-helper-btn:not(.is-loading):not(.is-republished):not(.is-error)').forEach(btn => NS.setButtonText(btn, NS.i18n().relistButton));
       if (!bulkRunning && !bulk) document.querySelectorAll('.vinted-relist-all-btn').forEach(btn => NS.setChipButtonText(btn, NS.i18n().relistAllButton));
       document.querySelectorAll('.vinted-transfer-account-btn').forEach(btn => NS.setChipButtonText(btn, NS.i18n().transferAccountButton));
     });

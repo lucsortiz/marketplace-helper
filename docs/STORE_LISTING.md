@@ -4,11 +4,9 @@ Material para rellenar el panel de desarrollador. Mantenlo sincronizado con `man
 
 ## Antes de enviar
 
-- [ ] Licencia del código original confirmada (ver README, sección Origen). Si no, publicar solo en visibilidad **Privada**.
 - [ ] `npm run build` en verde; subir `dist/marketplace-helper-<versión>.zip`.
 - [ ] `privacy.html` publicado en una URL pública.
-- [ ] Iconos e ilustraciones sustituidos por los nuevos (ver sección Imágenes): los actuales son del proyecto original.
-- [ ] Capturas hechas con una cuenta de pruebas, sin datos personales visibles.
+- [ ] Capturas hechas y montadas con `store/compose.html`, sin datos personales visibles (guía: `docs/TESTING.md`).
 
 ## Datos básicos
 
@@ -19,7 +17,7 @@ Material para rellenar el panel de desarrollador. Mantenlo sincronizado con `man
 | Idioma principal | Español (añadir inglés, francés e italiano) |
 | Sitio web | https://github.com/lucsortiz/marketplace-helper |
 | Soporte | https://github.com/lucsortiz/marketplace-helper/issues |
-| Política de privacidad | URL pública de `privacy.html` |
+| Política de privacidad | https://lucsortiz.github.io/marketplace-helper/privacy.html |
 
 ## Descripción (es)
 
@@ -71,6 +69,16 @@ Material para rellenar el panel de desarrollador. Mantenlo sincronizado con `man
 ## Imágenes
 
 Requisitos del Chrome Web Store: icono 128×128 PNG (dibujo de 96×96 con 16 px de margen transparente), de 1 a 5 capturas de 1280×800 (o 640×400) con esquinas rectas y sin margen, mosaico promocional pequeño de 440×280 y, opcional, marquesina de 1400×560.
+
+### Estado
+
+Ya generadas (fuentes en `store/src/`, se regeneran con `npx -y -p playwright node scripts/render-images.cjs`):
+
+- Iconos `icons/icon{16,24,32,48,128}.png`.
+- Ilustraciones de bienvenida `media/illustration-pin.jpg` y `media/illustration-wardrobe.jpg`, y avatar `media/account-placeholder.png`.
+- Mosaico pequeño `store/promo-small.png` (440×280) y marquesina `store/marquee.png` (1400×560).
+
+Pendientes: las capturas reales. Se montan con `store/compose.html` (ver `docs/TESTING.md`). Los prompts de abajo sirven si prefieres generar versiones alternativas con una IA de imágenes.
 
 ### Concepto visual: «Segunda vuelta»
 

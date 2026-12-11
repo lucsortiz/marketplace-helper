@@ -1,7 +1,7 @@
 // src/config.js
 // Configuration livrée avec l'extension. Aucun comportement distant.
 (function () {
-  const NS = (window.__VintedRelister = window.__VintedRelister || {});
+  const NS = (window.__MarketplaceHelper = window.__MarketplaceHelper || {});
 
   const DEFAULT_CONFIG = {
     schemaVersion: 3,

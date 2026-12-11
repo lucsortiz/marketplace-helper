@@ -24,7 +24,7 @@ test('a report keeps its listing title local while its GitHub receipt stays link
         return new Response(JSON.stringify({ id: '12345678-1234-1234-1234-123456789abc', trackingToken: 'a'.repeat(64), status: 'open' }));
       }
       return new Response(JSON.stringify({ id: '12345678-1234-1234-1234-123456789abc', status: 'open', resolutionMessage: null,
-        updatedAt: '2026-09-07T10:01:00.000Z', issueUrl: 'https://github.com/vinted-republish/vinted-republish/issues/2', issueTitle: '[Extension] photos' }));
+        updatedAt: '2026-09-07T10:01:00.000Z', issueUrl: 'https://github.com/lucsortiz/marketplace-helper/issues/2', issueTitle: '[Extension] photos' }));
     },
     Response,
     chrome: {
@@ -37,7 +37,7 @@ test('a report keeps its listing title local while its GitHub receipt stays link
         set: async values => Object.assign(bag, structuredClone(values)),
       } }
     },
-    REPORTING_ORIGIN: 'https://reporting.vinted-republish.workers.dev'
+    REPORTING_ORIGIN: 'https://reporting.example.workers.dev'
   });
   vm.runInContext(source, context);
   await context.ReportingService.handle('submit', '2026-09-07T10:00:00.000Z');
@@ -50,6 +50,6 @@ test('a report keeps its listing title local while its GitHub receipt stays link
   assert.equal(JSON.stringify(posted).includes('/items/12345'), false);
   assert.equal(receipt.reportTimestamp, '2026-09-07T10:00:00.000Z');
   assert.equal(receipt.issueTitle, '[Extension] photos');
-  assert.equal(receipt.issueUrl, 'https://github.com/vinted-republish/vinted-republish/issues/2');
+  assert.equal(receipt.issueUrl, 'https://github.com/lucsortiz/marketplace-helper/issues/2');
   assert.equal('trackingToken' in receipt, false);
 });

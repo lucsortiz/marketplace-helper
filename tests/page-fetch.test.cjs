@@ -27,7 +27,7 @@ test('same-origin API calls use current page instrumentation after the extension
   assert.equal(e.sent[0].target, e.origin);
   assert.equal(JSON.stringify(e.sent).includes('extension-private-lease'), false);
   assert.equal('publicRead' in e.sent[0].data, false);
-  assert.equal(e.mainWindow.__VintedRelister, undefined);
+  assert.equal(e.mainWindow.__MarketplaceHelper, undefined);
 });
 
 test('multipart photo bytes, filename and repeated fields survive; boundary is browser-owned', async () => {
@@ -150,7 +150,7 @@ test('foreign origins and frames cannot execute bridge requests', async () => {
   await assert.rejects(e.NS.pageFetch('https://example.com/api'), /same-origin/);
   let replies = [];
   const port = { postMessage: reply => replies.push(reply), close() {} };
-  const request = { type: 'vinted-republish:page-fetch:v1', id: 'test', url: 'https://example.com/api' };
+  const request = { type: 'marketplace-helper:page-fetch:v1', id: 'test', url: 'https://example.com/api' };
   const listener = e.listeners.main.message[0];
   listener({ data: request, ports: [port], source: e.mainWindow, origin: 'https://example.com' });
   listener({ data: request, ports: [port], source: {}, origin: e.origin });

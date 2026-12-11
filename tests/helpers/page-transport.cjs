@@ -40,7 +40,7 @@ function transport(options = {}) {
   });
   if (!options.noBridge) vm.runInContext(source('src/bridge.js'), main);
   vm.runInContext(source('src/pageFetch.js') + source('src/controlClient.js'), isolated);
-  return { NS: isolatedWindow.__VintedRelister, mainWindow, isolatedWindow, listeners,
+  return { NS: isolatedWindow.__MarketplaceHelper, mainWindow, isolatedWindow, listeners,
     sent, controls, pageCalls, isolatedCalls, origin };
 }
 module.exports = { transport };

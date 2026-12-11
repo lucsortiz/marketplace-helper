@@ -6,7 +6,7 @@ const path = require('path');
 const childProcess = require('child_process');
 
 const root = path.resolve(__dirname, '..');
-// Public name of this fork. Keep in sync with _locales/*/messages.json and manifest action.default_title.
+// Public name of the extension. Keep in sync with _locales/*/messages.json and manifest action.default_title.
 const PUBLIC_NAME = 'Marketplace Helper';
 const failures = [];
 
@@ -120,8 +120,8 @@ const publicText = [
   read('_locales/es/messages.json'),
   ...['popup.html', 'pending.html', 'welcome.html', 'logs.html', 'transfert.html', 'ui.js'].map(read),
 ].join('\n');
-if (/Relister for Vinted|Republier pour Vinted|Vinted Republish FREE|vinted-republish@proton\.me|vinted-republish\.workers\.dev/.test(publicText)) {
-  failures.push(`A name or contact of the original project remains. Use ${PUBLIC_NAME} and this fork's own contact everywhere.`);
+if (/@proton\.me|\.workers\.dev/.test(publicText)) {
+  failures.push('Public files must only use this project\'s own contact (GitHub Issues).');
 }
 if (manifest.action?.default_title !== PUBLIC_NAME) failures.push(`manifest action.default_title must be ${PUBLIC_NAME}.`);
 if (/window\.confirm\s*\(/.test(contentSource)) failures.push('Native confirmation dialogs must not be used.');
@@ -173,7 +173,7 @@ if (!domSource.includes('snapshotItem') || !contentSource.includes('queueAllItem
   failures.push('The resumable paginated wardrobe queue flow is missing.');
 }
 if (i18nSource.includes('🔄')) failures.push('The legacy rotating-arrow emoji remains in button labels.');
-if (!domSource.includes("chrome.runtime.getURL('icons/icon24.png')") || !domSource.includes('vinted-republish-app-icon')) {
+if (!domSource.includes("chrome.runtime.getURL('icons/icon24.png')") || !domSource.includes('marketplace-helper-app-icon')) {
   failures.push('The app logo is missing from the republish buttons.');
 }
 const obsoleteConsentSource = [

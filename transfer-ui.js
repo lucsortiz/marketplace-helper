@@ -525,7 +525,7 @@
   $('#send-transfer-report').onclick = () => {
     if (!activeReportTimestamp) return;
     const button = $('#send-transfer-report'); const reportStatus = $('#transfer-report-status');
-    const sending = window.__VintedRelister.reporting.sendFromGesture(activeReportTimestamp);
+    const sending = window.__MarketplaceHelper.reporting.sendFromGesture(activeReportTimestamp);
     button.disabled = true; reportStatus.textContent = 'Envoi…';
     sending.then(() => { button.textContent = 'Rapport envoyé'; reportStatus.textContent = 'Merci, le rapport a été transmis.'; })
       .catch(error => { const labels = { permission: 'Autorisation refusée.', limited: 'Trop de rapports envoyés.', capacity: 'Historique des rapports plein.' }; reportStatus.textContent = labels[error.code] || 'Échec de l’envoi. Réessayez.'; button.disabled = false; });

@@ -517,5 +517,11 @@
   },
   "uiOpenWardrobe": {
     "message": "Abrir mi armario"
+  },
+  "uiDecrease": {
+    "message": "Disminuir"
+  },
+  "uiIncrease": {
+    "message": "Aumentar"
   }
 }

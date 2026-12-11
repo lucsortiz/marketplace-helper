@@ -35,6 +35,7 @@ Vinted prohíbe republicar en bloque y limita tener varias cuentas, así que la 
 - [ ] Pulsa **Republicar** en un artículo que lleve tiempo sin vistas. Las fases (copia local → fotos → creando → verificando → eliminando el original) se muestran en el botón.
 - [ ] El anuncio nuevo aparece en el armario con las mismas fotos, título, precio y descripción; el original desaparece.
 - [ ] Con la pestaña en primer plano, unos segundos después del ✅ aparece «Actualizando tu armario…» y la página se recarga mostrando el anuncio nuevo.
+- [ ] Con la pestaña en segundo plano, al volver aparece arriba la barra «N anuncio(s) republicado(s)…» con **Actualizar**; al pulsarlo se recarga el armario.
 - [ ] El popup muestra 1 en «última hora».
 - [ ] Pulsa **Republicar** en el anuncio recién creado: debe negarse con el mensaje de que se republicó hace poco (enfriamiento de 72 h).
 - [ ] Si algo falla, el artículo aparece en **Anuncios con error** con sus fotos y datos guardados.

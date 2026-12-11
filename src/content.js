@@ -5,6 +5,7 @@
   let showTransferButton = false;
   let bulkRunning = false; // true only while queueAllItems is scanning/seeding, before hand-off to the queue
   let bulk = null; // active "Tout republier" batch descriptor once items are queued, or null
+  let refreshTimer = null; // pending wardrobe reload after a successful republish
 
   function getMemberId() {
     try {
@@ -266,6 +267,42 @@
     void syncSavedErrors().catch(() => {});
     if (bulk === b) bulk = null;
   }
+  // After a successful republish in the focused tab, reload the wardrobe so
+  // the new listing shows. Only when it is safe: tab focused, on the own
+  // wardrobe, no scan running, no dialog open and no lease held (no
+  // republish mid-flight). Queued jobs survive the reload: the auto-resume
+  // at the bottom of this file picks them up again.
+  const REFRESH_DELAY_MS = 3000, REFRESH_RETRY_MS = 5000, REFRESH_GIVE_UP_MS = 60000;
+  function tabFocused() { return document.visibilityState === 'visible' && document.hasFocus(); }
+  async function canRefreshWardrobe() {
+    if (!tabFocused() || bulkRunning) return false;
+    if (!/^\/member\/\d+/.test(location.pathname || '') || !document.querySelector('[data-testid="closet-seller-filters"]')) return false;
+    const visibleDialog = [...document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"]')]
+      .some(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+    if (visibleDialog) return false;
+    if (queue.some(entry => entry.running && entry.phase && entry.phase !== 'cooldown')) return false;
+    try {
+      const state = await NS.control('state');
+      const lease = state.gates?.[location.origin]?.lease;
+      if (lease && lease.until > Date.now()) return false;
+    } catch (_) { return false; }
+    return true;
+  }
+  function scheduleWardrobeRefresh() {
+    if (!tabFocused() || refreshTimer) return;
+    const startedAt = Date.now();
+    const attempt = async () => {
+      refreshTimer = null;
+      if (!tabFocused() || Date.now() - startedAt > REFRESH_GIVE_UP_MS) return;
+      if (await canRefreshWardrobe()) {
+        NS.showNotice(message('wardrobeRefreshing'), 'success');
+        setTimeout(() => location.reload(), 400);
+      } else {
+        refreshTimer = setTimeout(attempt, REFRESH_RETRY_MS);
+      }
+    };
+    refreshTimer = setTimeout(attempt, REFRESH_DELAY_MS);
+  }
   async function driveQueue() {
     const entry = queue[0];
     if (!entry) {
@@ -418,6 +455,7 @@
     }
     try {
       const result = await NS.republish(itemId, memberId, (phase, seconds) => {
+        entry.phase = phase;
         entry.due = phase === 'cooldown' ? Date.now() + seconds * 1000 : 0;
         paintQueue();
         const label = phaseLabel(phase, seconds);
@@ -457,6 +495,7 @@
       }
       savedErrorsByItem.delete(String(itemId));
       if (b) b.completed++;
+      scheduleWardrobeRefresh();
     } catch (error) {
       const btn = entry.btn;
       if (btn) { btn.disabled = false; NS.setButtonText(btn, message('retryButton')); btn.title = error?.message || ''; }

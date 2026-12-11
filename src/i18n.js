@@ -93,6 +93,7 @@
   Object.assign(UI_EN, {
     phaseBackup: 'Saving the local backup…', phaseCooldown: 'Republishing in {seconds}s…',
     phaseCooldownLong: 'Republishing in {time}…',
+    wardrobeRefreshing: 'Republished. Refreshing your wardrobe…',
     bulkSkippedCooldownNotice: '{count} listing(s) skipped because they were republished recently.',
     republishErrorItemCooldown: 'This listing was republished recently. Wait for the minimum period between relists of the same item.',
     pendingButton: 'Listings to republish',
@@ -119,6 +120,7 @@
   Object.assign(UI_FR, {
     phaseBackup: 'Sauvegarde locale…', phaseCooldown: 'Republication dans {seconds}s…',
     phaseCooldownLong: 'Republication dans {time}…',
+    wardrobeRefreshing: 'Republiée. Actualisation du dressing…',
     bulkSkippedCooldownNotice: '{count} annonce(s) ignorée(s) car republiée(s) récemment.',
     republishErrorItemCooldown: 'Cette annonce a été republiée récemment. Attendez le délai minimum entre deux republications du même article.',
     pendingButton: 'Annonces à republier',
@@ -164,6 +166,7 @@
     republishCleanupPendingNotice: 'L’eliminazione del nuovo annuncio non è confermata: potrebbe essere ancora online. L’originale non è stato eliminato. Apri i dettagli per riprendere la pulizia.',
     phaseBackup: 'Salvataggio locale…', phaseCooldown: 'Ripubblicazione tra {seconds}s…',
     phaseCooldownLong: 'Ripubblicazione tra {time}…',
+    wardrobeRefreshing: 'Ripubblicato. Aggiornamento del guardaroba…',
     bulkSkippedCooldownNotice: '{count} annuncio/i saltato/i perché ripubblicato/i di recente.',
     republishErrorItemCooldown: 'Questo annuncio è stato ripubblicato di recente. Attendi il periodo minimo tra due ripubblicazioni dello stesso articolo.',
     pendingButton: 'Annunci da ripubblicare',
@@ -213,6 +216,7 @@
     republishCleanupPendingNotice: 'No se pudo confirmar la eliminación del anuncio nuevo y puede seguir en línea. El original no se ha eliminado. Abre los detalles para reanudar la limpieza.',
     phaseBackup: 'Guardando la copia local…', phaseCooldown: 'Republicando en {seconds}s…',
     phaseCooldownLong: 'Republicando en {time}…',
+    wardrobeRefreshing: 'Republicado. Actualizando tu armario…',
     pendingButton: 'Anuncios por republicar',
     transferAccountButton: 'Transferir a otra cuenta',
     publicPageIncomplete: 'La página del anuncio está incompleta. Abre el anuncio en Vinted, recarga la página y comprueba que has iniciado sesión. Completa cualquier verificación que aparezca y vuelve a intentarlo.',

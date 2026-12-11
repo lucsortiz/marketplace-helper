@@ -63,7 +63,9 @@
     const migratedItemDelay = Number.isFinite(Number(raw.itemDelay)) ? Number(raw.itemDelay) : (itemMin + itemMax) / 120;
     const result = { ...DEFAULTS, ...raw,
       itemDelay: Math.round(migratedItemDelay),
-      requestDelay: Number.isFinite(Number(raw.requestDelay)) ? Number(raw.requestDelay) : (requestMin + requestMax) / 2 };
+      // Without a stored value use the documented default (1.5 s ± 1 s); the
+      // min/max average only applies to settings saved by very old versions.
+      requestDelay: Number.isFinite(Number(raw.requestDelay)) ? Number(raw.requestDelay) : oldRequest ? (requestMin + requestMax) / 2 : DEFAULTS.requestDelay };
     if (!['auto', 'fr', 'en', 'it', 'es'].includes(result.language)) throw error('settings');
     if (!Number.isInteger(result.itemDelay) || result.itemDelay < 1 || result.itemDelay > 60) throw error('settings');
     delete result.transferDeleteDelay;

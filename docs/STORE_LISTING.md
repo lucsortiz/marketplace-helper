@@ -23,6 +23,8 @@ Material para rellenar el panel de desarrollador. Mantenlo sincronizado con `man
 
 > Marketplace Helper añade un botón «Republicar» a tu propio armario de Vinted para volver a publicar un artículo sin rellenar el formulario de nuevo.
 >
+> • «Republicar varios»: eliges qué anuncios republicar de una lista con miniatura y precio.
+> • Puedes poner un precio nuevo a cada anuncio, con atajos de −5 %, −10 % y −15 %.
 > • Guarda una copia local de los datos y las fotos antes de tocar nada.
 > • Crea el anuncio nuevo, lo verifica y solo entonces borra el original. Si algo no cuadra, conserva el original.
 > • Ritmo prudente: intervalos aleatorios, límites por hora y por día, pausas largas, horas de descanso y un mínimo de 72 h antes de republicar el mismo artículo.
@@ -35,6 +37,8 @@ Material para rellenar el panel de desarrollador. Mantenlo sincronizado con `man
 
 > Marketplace Helper adds a “Republish” button to your own Vinted wardrobe so you can relist an item without filling in the form again.
 >
+> • “Republish multiple”: pick which listings to republish from a list with thumbnails and prices.
+> • Set a new price for each listing, with −5 %, −10 % and −15 % shortcuts.
 > • Saves a local copy of the listing data and photos before changing anything.
 > • Creates the new listing, verifies it, and only then deletes the original. If anything does not match, the original is kept.
 > • Careful pace: random delays, hourly and daily limits, long breaks, quiet hours and at least 72 h before relisting the same item.

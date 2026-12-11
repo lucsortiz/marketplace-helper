@@ -52,6 +52,8 @@ test('conservative defaults: 6 min ±50 %, 8/hour, 40/day, 72 h per item', async
   assert.equal(settings.itemMin, 180); assert.equal(settings.itemMax, 540);
   assert.equal(settings.hourlyLimit, 8); assert.equal(settings.dailyLimit, 40);
   assert.equal(settings.itemCooldownHours, 72);
+  // Pause between requests: documented 1.5 s ± 1 s.
+  assert.equal(settings.requestDelay, 1.5); assert.equal(settings.requestMin, 0.5); assert.equal(settings.requestMax, 2.5);
 });
 
 test('limits above the hard caps are clamped, per-item cooldown never below 24 h', async () => {

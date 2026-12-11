@@ -39,11 +39,14 @@
         '"CSRF_TOKEN"\\s*:\\s*"([^"]+)"',
         '<meta[^>]+name="csrf-token"[^>]+content="([^"]+)"',
         '"csrfToken"\\s*:\\s*"([^"]+)"',
-        '"csrf_token"\\s*:\\s*"([^"]+)"'
+        '"csrf_token"\\s*:\\s*"([^"]+)"',
+        '<meta[^>]+content="([^"]+)"[^>]+name="csrf-token"',
+        // JSON escaped inside a script string (e.g. Next.js flight data): \\"CSRF_TOKEN\\":\\"…\\"
+        '(?:CSRF_TOKEN|csrfToken|csrf_token)\\\\"\\s*:\\s*\\\\"([A-Za-z0-9+/=_.:-]{16,})'
       ],
       // Combien de temps attendre que background.js capture passivement un
       // token émis par les propres requêtes de l'app Vinted, avant d'abandonner.
-      waitForBackgroundMs: 3000,
+      waitForBackgroundMs: 5000,
       pollIntervalMs: 250
     }
   };

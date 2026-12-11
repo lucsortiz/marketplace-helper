@@ -70,11 +70,28 @@
     } catch (e) { return null; }
   }
 
-  function getTokensFromBg() {
+  // Header name the Vinted app used for the captured token (x-csrf-token unless it changes).
+  let capturedCsrfHeader = null;
+  function getTokensFromBg(extra = {}) {
     return new Promise(resolve => {
-      try { chrome.runtime.sendMessage({ type: 'vinted:getTokens' }, res => resolve(res || {})); }
+      try {
+        chrome.runtime.sendMessage({ type: 'vinted:getTokens', ...extra }, res => {
+          if (res && res.csrfHeader) capturedCsrfHeader = res.csrfHeader;
+          resolve(res || {});
+        });
+      }
       catch (e) { resolve({}); }
     });
+  }
+  // What the page HTML says about a token, without the token itself.
+  function csrfPageHint(html) {
+    const text = String(html || '');
+    return {
+      length: text.length,
+      mentionsCsrf: /csrf/i.test(text),
+      metaCsrf: /<meta[^>]+csrf/i.test(text),
+      escapedJson: /\\"(?:CSRF_TOKEN|csrfToken|csrf_token)\\"/.test(text),
+    };
   }
 
   // Resolve the current session token. Missing authentication stops the operation.
@@ -102,13 +119,17 @@
     // le token dans le HTML de la page de création d'article. Conservé pour
     // une compatibilité future gratuite ; sait actuellement renvoyer null
     // (frontend SPA, aucun token inline) sans faire échouer tout le flux.
+    let newItemHint = null;
     try {
       const res = await NS.network(`${ORIGIN}${cfg().endpoints.newItemPage}`, { credentials: 'include' });
       const html = await res.text();
       const token = getCsrfFromHtml(html);
       if (token) return token;
+      newItemHint = csrfPageHint(html);
     } catch (e) {}
 
+    // Leave a diagnostic in the action log (paths and flags only, never values).
+    await getTokensFromBg({ reportMissing: true, pageHint: { current: csrfPageHint(document.documentElement?.innerHTML), newItem: newItemHint } });
     throw codedError('Session Vinted à actualiser.', 'auth');
   }
 
@@ -124,7 +145,7 @@
   function authHeaders(csrf, anonId, extra) {
     return Object.assign(
       {},
-      csrf ? { [cfg().headers.csrf]: csrf } : {},
+      csrf ? { [capturedCsrfHeader || cfg().headers.csrf]: csrf } : {},
       anonId ? { [cfg().headers.anonId]: anonId } : {},
       extra || {}
     );

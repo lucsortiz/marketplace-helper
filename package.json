@@ -1,6 +1,6 @@
 {
   "name": "marketplace-helper",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "scripts": {
     "test": "node scripts/release-check.js && node --test tests/*.test.cjs",

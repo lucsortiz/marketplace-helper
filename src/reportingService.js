@@ -91,7 +91,7 @@
       if (!force && r.nextCheck > Date.now()) continue;
       try {
         const value = await request(`/api/reports/${encodeURIComponent(r.id)}`, { method: 'GET', headers: { Authorization: `Bearer ${r.trackingToken}` } }, 0);
-        const issueUrlOk = value.issueUrl == null || /^https:\/\/github\.com\/vinted-republish\/vinted-republish\/issues\/\d+$/.test(value.issueUrl);
+        const issueUrlOk = value.issueUrl == null || /^https:\/\/github\.com\/lucsortiz\/marketplace-helper\/issues\/\d+$/.test(value.issueUrl);
         if (value.id !== r.id || !['open', 'investigating', 'resolved'].includes(value.status) ||
             (value.resolutionMessage !== null && typeof value.resolutionMessage !== 'string') || !issueUrlOk ||
             (value.issueTitle != null && typeof value.issueTitle !== 'string')) throw fault('response');

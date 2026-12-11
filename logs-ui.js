@@ -2,7 +2,7 @@
   'use strict';
 
   const $ = id => document.getElementById(id);
-  const NS = window.__VintedRelister = window.__VintedRelister || {};
+  const NS = window.__MarketplaceHelper = window.__MarketplaceHelper || {};
   const manifest = chrome.runtime.getManifest();
   const RETENTION_MS = 42 * 24 * 60 * 60 * 1000;
 

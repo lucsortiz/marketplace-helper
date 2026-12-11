@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Montar capturas</title>
+<style>
+  :root { --terra:#D9734E; --cream:#FFF6EC; --ink:#1F2A44; --sage:#8FB59A; --sand:#F3E3D3; }
+  body { margin:0; background:#FBF7F2; color:var(--ink); font:15px/1.5 Poppins, system-ui, sans-serif; }
+  main { max-width:1320px; margin:0 auto; padding:24px 20px 48px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  p { margin:0 0 16px; color:#5b6070; }
+  .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin-bottom:18px; }
+  label { display:grid; gap:6px; font-size:13px; font-weight:600; }
+  input, select, textarea, button { font:inherit; padding:9px 11px; border:1px solid #d9cbbd; border-radius:9px; background:#fff; color:var(--ink); }
+  textarea { resize:vertical; min-height:62px; }
+  button { background:var(--terra); color:#fff; border-color:var(--terra); font-weight:600; cursor:pointer; }
+  canvas { width:100%; height:auto; border-radius:12px; box-shadow:0 10px 30px #1F2A4422; background:#fff; }
+  .row { display:flex; gap:10px; align-items:end; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Montar capturas para el Chrome Web Store</h1>
+  <p>Elige una captura de la extensión, escribe el titular y descarga la imagen de 1280×800. Todo se hace en tu navegador: la captura no se sube a ningún sitio.</p>
+  <div class="controls">
+    <label>Captura (PNG o JPG)<input id="file" type="file" accept="image/*"></label>
+    <label>Titular predefinido
+      <select id="preset">
+        <option value="0">1 · Republica con un clic</option>
+        <option value="1">2 · Un ritmo prudente</option>
+        <option value="2">3 · Copia verificada</option>
+        <option value="3">4 · Sabes qué se republica</option>
+        <option value="4">1 · One-click republish (EN)</option>
+        <option value="5">2 · A careful pace (EN)</option>
+        <option value="6">3 · Verified backup (EN)</option>
+        <option value="7">4 · Always in the loop (EN)</option>
+      </select>
+    </label>
+    <label>Titular<textarea id="title"></textarea></label>
+    <label>Subtítulo<textarea id="subtitle"></textarea></label>
+    <label>Encuadre de la captura
+      <select id="fit"><option value="cover">Rellenar el marco (recorta)</option><option value="contain">Ver entera (con márgenes)</option></select>
+    </label>
+    <div class="row"><button id="download" type="button">Descargar PNG</button></div>
+  </div>
+  <canvas id="canvas" width="1280" height="800"></canvas>
+</main>
+<script>
+'use strict';
+const PRESETS = [
+  ['Republica con un clic, desde tu armario', 'El botón aparece junto a tus anuncios. Sin volver a rellenar el formulario.'],
+  ['Un ritmo prudente', 'Pausas aleatorias, límites por hora y por día, descansos y horas de calma.'],
+  ['Nada se borra sin una copia verificada', 'Datos y fotos se guardan en tu dispositivo antes de tocar el original.'],
+  ['Sabes qué se republica y cuándo', 'Volumen, cola y anuncios pendientes de un vistazo.'],
+  ['Republish in one click, from your wardrobe', 'The button sits next to your listings. No form to fill in again.'],
+  ['A careful pace', 'Random delays, hourly and daily limits, breaks and quiet hours.'],
+  ['Nothing is deleted without a verified copy', 'Data and photos are saved on your device before the original is touched.'],
+  ['Always know what is republished and when', 'Volume, queue and pending listings at a glance.'],
+];
+// Screenshot area inside the browser frame.
+const FRAME = { x: 470, y: 110, w: 760, h: 610, bar: 36 };
+const SHOT = { x: FRAME.x, y: FRAME.y + FRAME.bar, w: FRAME.w, h: FRAME.h - FRAME.bar };
+const HANGER = ['M64 60 L22 92 Q17 97 25 97 L103 97 Q111 97 106 92 Z', 'M64 60 L64 50 A16 16 0 1 1 79.8 36.8'];
+const $ = id => document.getElementById(id);
+const canvas = $('canvas'), ctx = canvas.getContext('2d');
+let shot = null;
+
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function hanger(x, y, size) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(size / 128, size / 128);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const [color, width] of [['#1F2A44', 15], ['#D9734E', 8]]) {
+    ctx.strokeStyle = color; ctx.lineWidth = width;
+    for (const d of HANGER) ctx.stroke(new Path2D(d));
+  }
+  const head = new Path2D('M78.4 46.2 L89.2 37.6 L71.0 34.4 Z');
+  ctx.fillStyle = '#D9734E'; ctx.fill(head); ctx.lineWidth = 3.5; ctx.strokeStyle = '#1F2A44'; ctx.stroke(head);
+  ctx.restore();
+}
+function wrap(text, x, y, maxWidth, lineHeight) {
+  const words = text.split(/\s+/); let line = '';
+  for (const word of words) {
+    const test = line ? line + ' ' + word : word;
+    if (ctx.measureText(test).width > maxWidth && line) { ctx.fillText(line, x, y); line = word; y += lineHeight; }
+    else line = test;
+  }
+  if (line) ctx.fillText(line, x, y);
+  return y + lineHeight;
+}
+function draw() {
+  // Background
+  ctx.fillStyle = '#FFF6EC'; ctx.fillRect(0, 0, 1280, 800);
+  ctx.fillStyle = '#ead8c64d';
+  for (let y = 3; y < 800; y += 7) for (let x = 3; x < 1280; x += 7) ctx.fillRect(x, y, 1, 1);
+  ctx.fillStyle = '#F3E3D3'; ctx.beginPath(); ctx.arc(1190, 70, 210, 0, Math.PI * 2); ctx.fill();
+  // Frame
+  ctx.save(); ctx.shadowColor = '#1F2A4430'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 24;
+  roundRect(FRAME.x, FRAME.y, FRAME.w, FRAME.h, 16); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
+  ctx.save(); roundRect(FRAME.x, FRAME.y, FRAME.w, FRAME.h, 16); ctx.clip();
+  ctx.fillStyle = '#F3E3D3'; ctx.fillRect(FRAME.x, FRAME.y, FRAME.w, FRAME.bar);
+  ctx.fillStyle = '#1F2A4433';
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(FRAME.x + 22 + i * 20, FRAME.y + 18, 6, 0, Math.PI * 2); ctx.fill(); }
+  if (shot) {
+    ctx.save(); ctx.beginPath(); ctx.rect(SHOT.x, SHOT.y, SHOT.w, SHOT.h); ctx.clip();
+    const cover = $('fit').value === 'cover';
+    const scale = cover ? Math.max(SHOT.w / shot.width, SHOT.h / shot.height) : Math.min(SHOT.w / shot.width, SHOT.h / shot.height);
+    const w = shot.width * scale, h = shot.height * scale;
+    const x = cover ? SHOT.x : SHOT.x + (SHOT.w - w) / 2; const y = cover ? SHOT.y : SHOT.y + (SHOT.h - h) / 2;
+    if (!cover) { ctx.fillStyle = '#FBF7F2'; ctx.fillRect(SHOT.x, SHOT.y, SHOT.w, SHOT.h); }
+    ctx.drawImage(shot, x, y, w, h); ctx.restore();
+  } else {
+    ctx.fillStyle = '#b9aca0'; ctx.font = '500 20px Poppins, system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Elige una captura', SHOT.x + SHOT.w / 2, SHOT.y + SHOT.h / 2); ctx.textAlign = 'start';
+  }
+  ctx.restore();
+  ctx.strokeStyle = '#1F2A4422'; ctx.lineWidth = 2; roundRect(FRAME.x, FRAME.y, FRAME.w, FRAME.h, 16); ctx.stroke();
+  // Text
+  ctx.fillStyle = '#1F2A44'; ctx.font = '700 44px Poppins, system-ui, sans-serif';
+  let y = wrap($('title').value, 64, 250, 370, 54);
+  ctx.fillStyle = '#D9734E'; ctx.fillRect(64, y - 26, 56, 6);
+  ctx.fillStyle = '#4a5266'; ctx.font = '400 21px Poppins, system-ui, sans-serif';
+  wrap($('subtitle').value, 64, y + 24, 360, 32);
+  hanger(52, 650, 96);
+}
+function applyPreset() { const [t, s] = PRESETS[Number($('preset').value)]; $('title').value = t; $('subtitle').value = s; draw(); }
+$('preset').addEventListener('change', applyPreset);
+for (const id of ['title', 'subtitle', 'fit']) $(id).addEventListener('input', draw);
+$('file').addEventListener('change', () => {
+  const file = $('file').files[0]; if (!file) return;
+  const img = new Image(); img.onload = () => { shot = img; draw(); }; img.src = URL.createObjectURL(file);
+});
+$('download').addEventListener('click', () => {
+  const link = document.createElement('a');
+  link.download = `screenshot-${Number($('preset').value) + 1}.png`;
+  link.href = canvas.toDataURL('image/png'); link.click();
+});
+applyPreset();
+document.fonts?.ready.then(draw);
+</script>
+</body>
+</html>

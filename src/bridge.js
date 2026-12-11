@@ -2,7 +2,7 @@
 // The page can observe/alter its own fetch and this channel; it is not a trust boundary.
 (() => {
   'use strict';
-  const protocol = 'vinted-republish:page-fetch:v1';
+  const protocol = 'marketplace-helper:page-fetch:v1';
   const active = new Set();
 
   window.addEventListener('message', event => {

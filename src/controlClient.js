@@ -1,5 +1,5 @@
 (function () {
-  const NS = window.__VintedRelister = window.__VintedRelister || {};
+  const NS = window.__MarketplaceHelper = window.__MarketplaceHelper || {};
   NS.control = async function (action, values = {}) {
     const response = await chrome.runtime.sendMessage({ type: 'republish:control', action, ...values,
       ...(NS.lease ? { lease: NS.lease } : {}) });

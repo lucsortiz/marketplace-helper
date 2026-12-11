@@ -1,5 +1,5 @@
 (function () {
-  const NS = window.__VintedRelister;
+  const NS = window.__MarketplaceHelper;
   async function command(action, timestamp, force) {
     const result = await chrome.runtime.sendMessage({ type: 'reporting:command', action, timestamp, force });
     if (!result?.ok) throw Object.assign(new Error('reporting'), { code: result?.code || 'offline' });

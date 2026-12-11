@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset=utf-8><link rel=stylesheet href=base.css><style>
+.title{position:absolute;left:90px;top:170px;width:470px}
+.title h1{font-size:62px;line-height:1.02;font-weight:700;letter-spacing:-1.5px}
+.title h1 span{color:var(--terra)}
+.title p{margin-top:22px;font-size:22px;line-height:1.45;color:#4a5266}
+.scene{position:absolute;right:40px;top:30px;width:780px;height:500px}
+</style></head><body class=paper><svg width=0 height=0 style=position:absolute><defs><symbol id="hanger" viewBox="0 0 128 128"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="var(--o, #1F2A44)" stroke-width="15"><path d="M64 60 L22 92 Q17 97 25 97 L103 97 Q111 97 106 92 Z"/><path d="M64 60 L64 50 A16 16 0 1 1 79.8 36.8"/></g><g stroke="var(--f, #D9734E)" stroke-width="8"><path d="M64 60 L22 92 Q17 97 25 97 L103 97 Q111 97 106 92 Z"/><path d="M64 60 L64 50 A16 16 0 1 1 79.8 36.8"/></g></g><path d="M78.4 46.2 L89.2 37.6 L71.0 34.4 Z" fill="var(--f, #D9734E)" stroke="var(--o, #1F2A44)" stroke-width="3.5" stroke-linejoin="round"/></symbol><symbol id="sweater" viewBox="0 0 120 110"><path d="M38 8 Q60 22 82 8 L110 24 L102 52 L90 48 L90 104 L30 104 L30 48 L18 52 L10 24 Z" fill="var(--c, #8FB59A)" stroke="#1F2A44" stroke-width="5" stroke-linejoin="round"/><path d="M42 30 L78 30 M40 60 L80 60 M40 78 L80 78" stroke="#1F2A44" stroke-opacity=".25" stroke-width="4" stroke-linecap="round"/><path d="M38 8 Q60 30 82 8" fill="none" stroke="#1F2A44" stroke-width="5"/></symbol><symbol id="spark" viewBox="0 0 20 20"><path d="M10 0 l2.6 7.4 7.4 2.6 -7.4 2.6 -2.6 7.4 -2.6 -7.4 -7.4 -2.6 7.4 -2.6 z" fill="#8FB59A" stroke="#1F2A44" stroke-width="1.6" stroke-linejoin="round"/></symbol><symbol id="hourglass" viewBox="0 0 60 90"><rect x="4" y="2" width="52" height="9" rx="4" fill="#D9734E" stroke="#1F2A44" stroke-width="4"/><rect x="4" y="79" width="52" height="9" rx="4" fill="#D9734E" stroke="#1F2A44" stroke-width="4"/><path d="M12 11 Q12 38 30 45 Q48 38 48 11 Z M12 79 Q12 52 30 45 Q48 52 48 79 Z" fill="#FFF6EC" stroke="#1F2A44" stroke-width="4" stroke-linejoin="round"/><path d="M19 22 Q30 26 41 22 Q38 36 30 41 Q22 36 19 22 Z M17 76 Q30 60 43 76 Z" fill="#E9C46A"/><path d="M30 44 L30 66" stroke="#E9C46A" stroke-width="2.5" stroke-dasharray="2 3"/></symbol></defs></svg>
+<div class=title><h1>Marketplace <span>Helper</span></h1><p>Una segunda vuelta para tus prendas, a un ritmo tranquilo.</p></div>
+<svg class=scene viewBox="0 0 780 500">
+ <!-- looping path -->
+ <path d="M250 400 C 80 400 70 120 260 90 C 470 60 640 120 640 260 C 640 380 520 430 420 410" fill="none" stroke="#1F2A44" stroke-opacity=".35" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/>
+ <path d="M434 398 L410 412 L436 424" fill="none" stroke="#1F2A44" stroke-opacity=".45" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+ <!-- wardrobe -->
+ <g transform="translate(270 200)">
+  <rect x="0" y="0" width="240" height="280" rx="18" fill="#F3E3D3" stroke="#1F2A44" stroke-width="6"/>
+  <rect x="18" y="18" width="204" height="244" rx="10" fill="#FFFBF6" stroke="#1F2A44" stroke-width="4"/>
+  <path d="M28 52 L212 52" stroke="#1F2A44" stroke-width="6" stroke-linecap="round"/>
+  <path d="M0 10 L-44 40 L-44 270 L0 280 Z" fill="#E9CDB5" stroke="#1F2A44" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M240 10 L284 40 L284 270 L240 280 Z" fill="#E9CDB5" stroke="#1F2A44" stroke-width="6" stroke-linejoin="round"/>
+  <use href="#hanger" x="40" y="12" width="70" height="70"/><use href="#sweater" x="44" y="72" width="62" height="58" style="--c:#E9C46A"/>
+  <use href="#hanger" x="130" y="12" width="70" height="70"/><use href="#sweater" x="134" y="72" width="62" height="58" style="--c:#9DB4D6"/>
+  <rect x="40" y="206" width="160" height="10" rx="5" fill="#E9CDB5" stroke="#1F2A44" stroke-width="4"/>
+  <use href="#hourglass" x="96" y="150" width="40" height="58"/>
+ </g>
+ <!-- garments travelling -->
+ <g transform="rotate(-18 120 210)"><use href="#hanger" x="70" y="150" width="96" height="96"/><use href="#sweater" x="78" y="232" width="80" height="74" style="--c:#8FB59A"/></g>
+ <g transform="rotate(10 420 90)"><use href="#hanger" x="370" y="10" width="96" height="96"/><use href="#sweater" x="378" y="92" width="80" height="74" style="--c:#D9734E"/></g>
+ <g transform="rotate(22 640 240)"><use href="#hanger" x="590" y="170" width="96" height="96"/><use href="#sweater" x="598" y="252" width="80" height="74" style="--c:#E9C46A"/></g>
+ <use href="#spark" x="470" y="20" width="30" height="30"/><use href="#spark" x="700" y="160" width="22" height="22"/><use href="#spark" x="80" y="140" width="24" height="24"/>
+</svg>
+</body></html>

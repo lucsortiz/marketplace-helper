@@ -1,6 +1,6 @@
 // src/dom.js — Aides DOM pilotées par la config : sélecteurs, injection du bouton, notices.
 (function () {
-  const NS = (window.__VintedRelister = window.__VintedRelister || {});
+  const NS = (window.__MarketplaceHelper = window.__MarketplaceHelper || {});
   function cfg() { return NS.config || NS.DEFAULT_CONFIG; }
 
   function allMatches(selectors, root) {
@@ -14,47 +14,47 @@
   }
 
   function ensureStyles() {
-    if (document.getElementById('vinted-republish-style')) return;
+    if (document.getElementById('marketplace-helper-style')) return;
     const style = document.createElement('style');
-    style.id = 'vinted-republish-style';
+    style.id = 'marketplace-helper-style';
     style.textContent = `
-      .vinted-republish-btn { display: block !important; margin-top: 8px !important; }
-      .vinted-republish-btn.is-loading { opacity: 0.6; pointer-events: none; }
-      .vinted-republish-btn.is-loading.is-cancellable { opacity: 1; pointer-events: auto; }
-      .vinted-republish-cancel-icon {
+      .marketplace-helper-btn { display: block !important; margin-top: 8px !important; }
+      .marketplace-helper-btn.is-loading { opacity: 0.6; pointer-events: none; }
+      .marketplace-helper-btn.is-loading.is-cancellable { opacity: 1; pointer-events: auto; }
+      .marketplace-helper-cancel-icon {
         display: inline-flex; align-items: center; flex: 0 0 auto;
         order: 2; margin-left: 6px; font-size: 16px; line-height: 1;
       }
-      .vinted-republish-btn.is-republished {
+      .marketplace-helper-btn.is-republished {
         opacity: 1 !important; pointer-events: none; cursor: default !important;
-        border-color: #F9BB42 !important; background: transparent !important; color: #007782 !important;
+        border-color: #F9BB42 !important; background: transparent !important; color: #b4532f !important;
       }
-      .vinted-republish-btn.is-republished .vinted-republish-app-icon { display: none; }
-      .vinted-republish-btn.is-error {
+      .marketplace-helper-btn.is-republished .marketplace-helper-app-icon { display: none; }
+      .marketplace-helper-btn.is-error {
         border-color: #c5221f !important; background: #fff5f5 !important; color: #a50e0e !important;
       }
       /* Contour jaune assorti au logo (même jaune que les étoiles Vinted, #F9BB42). */
-      .vinted-republish-btn, .vinted-relist-all-btn, .vinted-transfer-account-btn, .vinted-queue-summary-btn {
+      .marketplace-helper-btn, .vinted-relist-all-btn, .vinted-transfer-account-btn, .vinted-queue-summary-btn {
         border-color: #F9BB42 !important; border-width: 2px !important; background: transparent !important;
       }
-      .vinted-republish-btn:hover, .vinted-relist-all-btn:hover, .vinted-transfer-account-btn:hover, .vinted-queue-summary-btn:hover {
+      .marketplace-helper-btn:hover, .vinted-relist-all-btn:hover, .vinted-transfer-account-btn:hover, .vinted-queue-summary-btn:hover {
         background: rgba(249, 187, 66, 0.08) !important;
       }
       .vinted-relist-all-btn:disabled, .vinted-transfer-account-btn:disabled, .vinted-queue-summary-btn:disabled {
         opacity: 0.5 !important; pointer-events: none !important; cursor: not-allowed !important;
       }
-      .vinted-republish-btn .web_ui__Button__content,
+      .marketplace-helper-btn .web_ui__Button__content,
       .vinted-relist-all-btn .web_ui__Chip__text,
       .vinted-transfer-account-btn .web_ui__Chip__text,
       .vinted-queue-summary-btn .web_ui__Chip__text {
         display: inline-flex !important; align-items: center !important; gap: 6px !important;
       }
-      .vinted-republish-app-icon {
+      .marketplace-helper-app-icon {
         display: block; flex: 0 0 auto; order: 0; width: 18px; height: 18px; object-fit: contain;
       }
-      .vinted-republish-btn .web_ui__Button__label { order: 1; }
+      .marketplace-helper-btn .web_ui__Button__label { order: 1; }
       .vinted-relist-all-btn, .vinted-transfer-account-btn { margin: 0 !important; }
-      .vinted-republish-heading-actions {
+      .marketplace-helper-heading-actions {
         display: inline-flex !important; align-items: center !important; gap: 10px !important;
         flex-wrap: wrap !important; max-width: 100% !important;
       }
@@ -65,7 +65,7 @@
       .vinted-queue-summary-btn .web_ui__Chip__text span {
         max-width: min(360px, calc(100vw - 140px)) !important;
       }
-      .vinted-republish-chip-spacer {
+      .marketplace-helper-chip-spacer {
         width: 14px !important; min-width: 14px !important; flex: 0 0 14px !important;
       }
       .vinted-relist-notice {
@@ -110,8 +110,8 @@
         color: #1f2937; font: inherit; font-weight: 600; cursor: pointer;
       }
       .vinted-relist-modal__button:hover { background: #f3f4f6; }
-      .vinted-relist-modal__button--confirm { border-color: #007782; background: #007782; color: #fff; }
-      .vinted-relist-modal__button--confirm:hover { background: #00636c; }
+      .vinted-relist-modal__button--confirm { border-color: #b4532f; background: #b4532f; color: #fff; }
+      .vinted-relist-modal__button--confirm:hover { background: #93411f; }
     `;
     document.head.appendChild(style);
   }
@@ -285,7 +285,7 @@
       // a price and isn't the label of an action button sitting in the same
       // card (Vinted's own bump button, or ours) — those are what a click
       // captured here otherwise picks up instead of the actual title.
-      const noiseEls = card ? [...card.querySelectorAll('button[data-testid="bump-button"], button[data-testid="vas-bump"], .vinted-republish-btn, .vinted-relist-all-btn')] : [];
+      const noiseEls = card ? [...card.querySelectorAll('button[data-testid="bump-button"], button[data-testid="vas-bump"], .marketplace-helper-btn, .vinted-relist-all-btn')] : [];
       const noise = new Set(noiseEls.map(node => clean(node.textContent)).filter(Boolean));
       title = clean(text.find(value => !/[€$£]|\b(?:EUR|USD|GBP)\b/i.test(value) && !noise.has(value)) || `Annonce ${id}`);
     }
@@ -343,7 +343,7 @@
 
   function makeAppIcon() {
     const icon = document.createElement('img');
-    icon.className = 'vinted-republish-app-icon';
+    icon.className = 'marketplace-helper-app-icon';
     icon.src = chrome.runtime.getURL('icons/icon24.png');
     icon.alt = '';
     icon.setAttribute('aria-hidden', 'true');
@@ -359,7 +359,7 @@
 
   function makeChipSpacer() {
     const spacer = document.createElement('div');
-    spacer.className = 'web_ui__Spacer__medium web_ui__Spacer__vertical vinted-republish-chip-spacer';
+    spacer.className = 'web_ui__Spacer__medium web_ui__Spacer__vertical marketplace-helper-chip-spacer';
     return spacer;
   }
 

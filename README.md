@@ -6,11 +6,9 @@ Extensión de Chrome (Manifest V3) **no oficial** para republicar tus propios an
 
 Versión actual: **1.0.0** · Repositorio: <https://github.com/lucsortiz/marketplace-helper>
 
-## Origen
+## Licencia
 
-Este proyecto es un fork de una extensión existente de republicación para Vinted (el primer commit del repositorio contiene el código original). Se ha renombrado, se ha desactivado el envío remoto de informes de error (que iba a un servidor del autor original), se ha añadido el idioma español y se han reforzado los límites de ritmo.
-
-**Licencia:** el código original no incluye archivo de licencia. Antes de publicar en el Chrome Web Store hay que confirmar con el autor original bajo qué condiciones se puede redistribuir. Hasta entonces, publica solo en visibilidad privada o para pruebas.
+MIT © lucsortiz. Ver [LICENSE](LICENSE).
 
 ## Funciones
 
@@ -55,11 +53,15 @@ Cargar en Chrome:
 
 Prueba siempre con una cuenta de Vinted de pruebas, nunca con tu cuenta principal. Los tests automáticos no usan ninguna cuenta real.
 
+## Probar en local
+
+Carga, checklist de prueba y cómo hacer las capturas: [docs/TESTING.md](docs/TESTING.md).
+
 ## Publicar en Chrome Web Store
 
 Guía, textos de la ficha, justificación de permisos y prompts de las imágenes: [docs/STORE_LISTING.md](docs/STORE_LISTING.md).
 
-El ZIP que se sube es el que genera `npm run build` en `dist/`. La política de privacidad es `privacy.html`; debe estar publicada en una URL pública.
+El ZIP que se sube es el que genera `npm run build` en `dist/`. Política de privacidad: <https://lucsortiz.github.io/marketplace-helper/privacy.html>.
 
 ## Estructura
 

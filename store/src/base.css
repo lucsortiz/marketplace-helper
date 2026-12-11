@@ -1,0 +1,8 @@
+/* Shared palette for the store images. Re-render with: node scripts/render-images.cjs */
+:root { --terra:#D9734E; --terra-dark:#B4532F; --cream:#FFF6EC; --ink:#1F2A44; --sage:#8FB59A; --sand:#F3E3D3; }
+* { box-sizing:border-box; margin:0; }
+html, body { width:100%; height:100%; overflow:hidden; font-family:Poppins, "DM Sans", sans-serif; color:var(--ink); }
+body { background:var(--cream); position:relative; }
+.paper::before { content:""; position:absolute; inset:0; opacity:.35; pointer-events:none;
+  background-image: radial-gradient(#e9d6c3 1px, transparent 1.2px); background-size: 7px 7px; }
+svg { display:block; }

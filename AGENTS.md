@@ -24,8 +24,8 @@ node --test tests/anti-ban.test.cjs   # un solo archivo
 | Contexto | Archivos | Notas |
 |---|---|---|
 | Service worker | `background.js` → `importScripts` de `src/jobStore.js`, `src/coordinator.js`, `src/reporting*.js` | Captura cabeceras de Vinted (`webRequest`), enruta mensajes, aplica todos los límites. |
-| Content script MAIN world | `src/bridge.js` | Único script en MAIN. Transporta `fetch` desde la página (protocolo `vinted-republish:page-fetch:v1`). |
-| Content script aislado | `src/config.js` … `src/content.js` (orden en `manifest.json`) | Todo cuelga de `window.__VintedRelister` (`NS`). El orden importa. |
+| Content script MAIN world | `src/bridge.js` | Único script en MAIN. Transporta `fetch` desde la página (protocolo `marketplace-helper:page-fetch:v1`). |
+| Content script aislado | `src/config.js` … `src/content.js` (orden en `manifest.json`) | Todo cuelga de `window.__MarketplaceHelper` (`NS`). El orden importa. |
 | Páginas de la extensión | `popup.html`, `options.html`, `pending.html`, `welcome.html`, `logs.html`, `transfert.html` + `ui.js`, `logs-ui.js`, `transfer-ui.js` | `ui.js` decide qué pintar con `document.body.dataset.page`. |
 
 Flujo de una republicación (`src/republishEngine.js` → `NS.republish`):
@@ -59,12 +59,14 @@ Cada etapa se persiste antes de la acción de red. Nunca repitas a ciegas una es
 ## Versionado y publicación
 
 - La versión vive en `manifest.json` y `package.json` (y `package-lock.json`). Súbela en los tres antes de cada build para la Store.
-- Nombre público: **Marketplace Helper** (`PUBLIC_NAME` en `scripts/release-check.js`). No reintroduzcas el nombre ni el contacto del proyecto original.
-- Ficha, permisos e imágenes: `docs/STORE_LISTING.md`.
+- Nombre público: **Marketplace Helper** (`PUBLIC_NAME` en `scripts/release-check.js`).
+- Ficha, permisos e imágenes: `docs/STORE_LISTING.md`. Prueba local y capturas: `docs/TESTING.md`.
+- Imágenes: fuentes SVG/HTML en `store/src/`, se renderizan con `scripts/render-images.cjs` (Playwright, no es dependencia del proyecto). `store/compose.html` monta las capturas de la ficha. Nada de `store/` va en el ZIP.
+- Paleta: terracota `#D9734E` (acento de UI `#b4532f`), crema `#FFF6EC`, tinta `#1F2A44`, salvia `#8FB59A`. No uses el verde azulado de Vinted (`#007782`, `#09b1ba`): la extensión no debe parecer oficial.
 
 ## Estilo de código
 
 - IIFE por archivo, `'use strict'` donde ya existe, sin dependencias en tiempo de ejecución.
-- Hay comentarios en francés heredados del original; los nuevos pueden ir en inglés o español, breves y explicando el *porqué*.
+- Hay comentarios en francés; los nuevos pueden ir en inglés o español, breves y explicando el *porqué*.
 - Mantén el formato compacto existente; no reformatees archivos enteros.
-- Identificadores internos con prefijo `vinted-republish` (clases CSS, base de datos IndexedDB, formato de copia) se conservan por compatibilidad: cambiarlos rompería copias exportadas.
+- Identificadores internos con prefijo `marketplace-helper` (clases CSS, base de datos IndexedDB `marketplace-helper-backups`, formato de copia `marketplace-helper-backup`): cambiarlos invalida las copias exportadas por versiones anteriores, así que no los cambies sin una migración.

@@ -80,9 +80,9 @@ async function engine(options = {}) {
   };
   const content = source('src/content.js');
   const build = content.slice(content.indexOf('  function getAttributeIds'), content.indexOf('  NS.buildPayload = buildPayload;'));
-  const ctx = vm.createContext({ window: { __VintedRelister: NS }, location: { origin }, console, Blob,
+  const ctx = vm.createContext({ window: { __MarketplaceHelper: NS }, location: { origin }, console, Blob,
     setInterval: () => 1, clearInterval() {}, setTimeout: fn => fn(), JSON, Date });
-  vm.runInContext(`${build}\nwindow.__VintedRelister.buildPayload = buildPayload;\n${source('src/republishEngine.js')}`, ctx);
+  vm.runInContext(`${build}\nwindow.__MarketplaceHelper.buildPayload = buildPayload;\n${source('src/republishEngine.js')}`, ctx);
   await NS.seedJobs('123', [current]);
   return { ...e, NS, run: () => NS.republish('10', '123'), stats: () => ({ current, created, uploads, creations, deletions, copyDeletions, removedIds, reads }), job: () => e.ctx.JobStore.get(key) };
 }
@@ -390,7 +390,7 @@ test('the preflight backup reads the public item endpoint without requiring CSRF
     return { ok: true, text: async () => page };
   } };
   const context = vm.createContext({
-    window: { __VintedRelister: NS }, location: { origin, href: `${origin}/member/123`, hostname: 'www.vinted.fr' },
+    window: { __MarketplaceHelper: NS }, location: { origin, href: `${origin}/member/123`, hostname: 'www.vinted.fr' },
     document: { cookie: 'anon_id=anonymous', documentElement: {} }, console, URL, URLSearchParams, setTimeout, clearTimeout,
   });
   vm.runInContext(source('src/config.js') + source('src/vintedApi.js'), context);

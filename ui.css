@@ -89,3 +89,15 @@
 .settings-page .input-reset{position:static;transform:none;width:28px;height:28px;min-height:0;padding:0;border:0;background:transparent;color:var(--muted);font-size:20px}
 .settings-page .pace-fields{grid-template-columns:auto auto;justify-content:start;align-items:end}
 .settings-page #cooldown-slot button{min-height:var(--control-h);height:var(--control-h)}
+/* Popup: settings (and errors) as clear buttons that lead to their page. */
+.popup-topnav{gap:8px;align-items:stretch;flex-wrap:wrap}
+.popup-nav-btn{flex:1 1 0;min-width:140px;display:inline-flex;align-items:center;gap:8px;padding:9px 10px 9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s}
+.popup-nav-btn:hover{background:var(--soft);border-color:#e2b9a6;color:var(--teal)}
+.popup-nav-btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.popup-nav-btn svg{flex:none;color:var(--teal)}
+.popup-nav-btn span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.popup-nav-btn .chev{color:var(--muted)}
+.popup-nav-btn:hover .chev{color:var(--teal);transform:translateX(2px)}
+.popup-nav-btn.is-warning{border-color:#f3c4c0;background:#fdebea;color:#a12f27}
+.popup-nav-btn.is-warning svg{color:#a12f27}
+.popup-nav-btn[hidden]{display:none}

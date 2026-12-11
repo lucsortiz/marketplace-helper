@@ -58,7 +58,7 @@ Todas viven en `src/coordinator.js` (service worker), salvo donde se indica. El 
 | "Reiniciar la espera" no borra pausas fuertes | requiere confirmación explícita en Ajustes | `reset-cooldown` (`force`) | Evita reanudar sin querer tras una restricción. |
 | Sin duplicados | siempre | `republishEngine.js` | Verifica la copia y borra el original; si la verificación falla, borra la copia. |
 | Un lote se detiene al primer error | siempre | `content.js` `performItem` | No insiste ante errores. |
-| Escaneo de armario omite artículos en enfriamiento | siempre | `scan-page` | "Republicar todo" no los encola. |
+| Escaneo de armario omite artículos en enfriamiento | siempre | `scan-page` | "Republicar varios" no los encola. |
 
 ## 4. Lo que la extensión no hace a propósito
 

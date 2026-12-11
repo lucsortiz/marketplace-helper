@@ -127,8 +127,13 @@ if (manifest.action?.default_title !== PUBLIC_NAME) failures.push(`manifest acti
 if (/window\.confirm\s*\(/.test(contentSource)) failures.push('Native confirmation dialogs must not be used.');
 if (/vinted:getSettings|bulkLimit/.test(contentSource)) failures.push('A bulk limit remains in src/content.js.');
 if (!manifest.action?.default_popup) failures.push('The extension popup is missing.');
-if (!/showConfirmDialog/.test(contentSource) || !/showConfirmDialog/.test(domSource)) {
-  failures.push('The custom bulk confirmation dialog is missing.');
+// Bulk and single republishes must go through the selection/price dialog,
+// loaded before content.js.
+const isolatedJs = isolatedScripts.flatMap(entry => entry.js || []);
+const dialogIndex = isolatedJs.indexOf('src/republishDialog.js');
+if (!/NS\.showRepublishDialog\(\{\s*multiple: true/.test(contentSource) || !/NS\.showRepublishDialog\(\{\s*multiple: false/.test(contentSource)
+  || dialogIndex < 0 || dialogIndex > isolatedJs.indexOf('src/content.js')) {
+  failures.push('The republish selection dialog is missing (bulk and single) or loaded after content.js.');
 }
 if (!contentSource.includes('runRepublishOnButton') || !contentSource.includes('NS.snapshotItem(btn, itemId)') ||
     !contentSource.includes('await NS.seedJobs(memberId') || !contentSource.includes('await NS.republish(itemId, memberId')) {

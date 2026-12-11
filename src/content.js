@@ -400,6 +400,8 @@
       savedErrorsByItem.delete(String(itemId));
     }
     await NS.seedJobs(memberId, [NS.snapshotItem(btn, itemId)]);
+    // Price chosen in the dialog (null clears one left by an earlier attempt).
+    await NS.control('set-price', { key: staleKey, newPrice: entry.newPrice ?? null });
   }
   function keyFor(entry) { return `${location.origin}|${entry.memberId}|${entry.itemId}`; }
   // Drops a still-waiting entry from the queue — from its own button's ❌,
@@ -434,10 +436,10 @@
     const entry = queue.find(e => keyFor(e) === message.key);
     if (entry) cancelQueueEntry(entry, { skipForget: true });
   });
-  function runRepublishOnButton(btn, itemId, memberId, seedFromDom) {
+  function runRepublishOnButton(btn, itemId, memberId, seedFromDom, newPrice = null) {
     if (!itemId || !memberId) return Promise.resolve();
     if (queue.some(entry => entry.itemId === itemId && entry.memberId === memberId)) return Promise.resolve();
-    const entry = { itemId, memberId, btn: btn || null, seedFromDom, resolve: () => {}, running: false, due: 0, bulk: null };
+    const entry = { itemId, memberId, btn: btn || null, seedFromDom, newPrice, resolve: () => {}, running: false, due: 0, bulk: null };
     if (btn) { btn.classList.add('is-loading'); btn.disabled = true; btn.title = ''; }
     return new Promise(resolve => {
       entry.resolve = resolve;
@@ -579,7 +581,19 @@
       btn.title = message(itemId ? 'missingAccountNotice' : 'missingItemIdNotice');
       return;
     }
-    await runRepublishOnButton(btn, itemId, memberId, true);
+    if (queue.some(entry => entry.itemId === itemId && entry.memberId === memberId)) return;
+    // A listing relisted recently is refused before asking anything.
+    try { await NS.control('item-check', { itemId }); }
+    catch (error) {
+      if (error?.code === 'item-cooldown') { NS.showNotice(republishErrorMessage(error), 'error'); return; }
+    }
+    const snapshot = NS.snapshotItem(btn, itemId);
+    const choice = await NS.showRepublishDialog({
+      multiple: false,
+      items: [{ key: null, id: itemId, title: snapshot.title, previewUrl: snapshot.preview_url, amount: snapshot.price?.amount, currency: snapshot.price?.currency_code }],
+    });
+    if (!choice) return;
+    await runRepublishOnButton(btn, itemId, memberId, true, choice[0]?.newPrice ?? null);
   }
 
   function buttonForItem(itemId) {
@@ -763,24 +777,32 @@
       // The estimate covers everything that will actually be waiting once
       // this run joins the queue, not just the new items in isolation —
       // hourly/daily caps don't add up linearly across two separate counts.
-      const totalCount = queue.length + jobs.length;
       const cfg = current.settings;
-      const minutes = Math.ceil(Math.max(totalCount * cfg.itemDelay, Math.floor(Math.max(0, totalCount - 1) / cfg.hourlyLimit) * 60, Math.floor(Math.max(0, totalCount - 1) / cfg.dailyLimit) * 1440));
-      const duration = minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+      const estimate = count => {
+        const totalCount = queue.length + count;
+        const minutes = Math.ceil(Math.max(totalCount * cfg.itemDelay, Math.floor(Math.max(0, totalCount - 1) / cfg.hourlyLimit) * 60, Math.floor(Math.max(0, totalCount - 1) / cfg.dailyLimit) * 1440));
+        const duration = minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+        return message('bulkDuration', { duration });
+      };
       NS.setChipButtonText(btn, L.relistAllButton);
-      const confirmed = await NS.showConfirmDialog(message(queue.length ? 'confirmBulkAdd' : 'confirmBulk', { count: jobs.length })
-        + (scan?.skipped ? '\n\n' + message('bulkSkippedCooldownNotice', { count: scan.skipped }) : '')
-        + '\n\n' + message('bulkDuration', { duration }), { configuration: true });
-      if (!confirmed) {
-        // Only forget what this run itself just seeded — anything that was
-        // already queued before it started stays exactly as it was.
-        await Promise.all(jobs.filter(job => !preScanKeys.has(job.key))
-          .map(job => NS.control('forget', { key: job.key, onlyIfQueued: true }).catch(() => {})));
-        return;
-      }
+      const notes = [];
+      if (queue.length) notes.push(message('republishDialogAddsToQueue', { count: queue.length }));
+      if (scan?.skipped) notes.push(message('bulkSkippedCooldownNotice', { count: scan.skipped }));
+      const choice = await NS.showRepublishDialog({
+        multiple: true, notes, estimate, configuration: true,
+        items: jobs.map(job => ({ key: job.key, id: job.itemId, title: job.source?.title, previewUrl: job.source?.preview_url,
+          amount: job.source?.price?.amount, currency: job.source?.price?.currency_code })),
+      });
+      const chosenKeys = new Set((choice || []).map(entry => entry.key));
+      // Only forget what this run itself just seeded — anything that was
+      // already queued before it started stays exactly as it was.
+      await Promise.all(jobs.filter(job => !chosenKeys.has(job.key) && !preScanKeys.has(job.key))
+        .map(job => NS.control('forget', { key: job.key, onlyIfQueued: true }).catch(() => {})));
+      if (!choice || !choice.length) return;
+      await Promise.all(choice.map(entry => NS.control('set-price', { key: entry.key, newPrice: entry.newPrice })));
 
       handedOff = true;
-      startBulk(btn, memberId, jobs);
+      startBulk(btn, memberId, jobs.filter(job => chosenKeys.has(job.key)));
     } catch (error) {
       if (scan) await NS.control('scan-failed', { sourceAccountId: memberId, scanId: scan.scanId, error: error.code || error.message }).catch(() => {});
       NS.reportError('queue-wardrobe', error, { nextPage: scan?.nextPage, totalPages: scan?.totalPages });

@@ -52,6 +52,14 @@
     return result;
   }
   function sameBusiness(a, b) { return JSON.stringify(comparable(a)) === JSON.stringify(comparable(b)); }
+  // The listing as it should be recreated: the original, with the price
+  // chosen in the republish dialog if there is one.
+  function priced(source, job) {
+    const amount = Number(job?.newPrice);
+    if (!source || !(amount > 0)) return source;
+    return { ...source, price_numeric: amount, price: { ...(source.price && typeof source.price === 'object' ? source.price : {}), amount: amount.toFixed(2) } };
+  }
+  NS.pricedSource = priced;
   async function validateSource(source) {
     if (!eligible(source)) throw fail('ineligible');
     const item = NS.buildPayload(source, '', []).item;
@@ -89,7 +97,7 @@
     if (!job.complete || !job.blobs?.length) throw fail('photos', null, { phase: 'verify', check: 'local-photo-backup', ...counts });
     if (job.uploaded?.length !== job.blobs.length) throw fail('photos', null, { phase: 'verify', check: 'uploaded-photo-count', ...counts });
     if (job.source.photos?.length !== job.blobs.length) throw fail('photos', null, { phase: 'verify', check: 'source-backup-photo-count', ...counts });
-    if (!job.expected?.item || !sameBusiness(NS.buildPayload(job.source, '', []).item, job.expected.item)) throw fail('integrity');
+    if (!job.expected?.item || !sameBusiness(NS.buildPayload(priced(job.source, job), '', []).item, job.expected.item)) throw fail('integrity');
     const result = await NS.verifyCreatedItem(csrf, job.newItemId);
     trace && trace.event('verify-response', { ok: Boolean(result?.ok), photoCount: Array.isArray(result?.item?.photos) ? result.item.photos.length : 0 });
     if (!result.ok) throw fail(result.reason || 'unconfirmed', null, { phase: 'verify', check: 'created-item-response', ...counts });
@@ -291,7 +299,7 @@
           trace.event('photo-upload', { index: trace.photos.uploads.length, hasId: true });
           uploaded.push({ id: photo.id, orientation: photo.orientation || 0 });
         }
-        const expected = NS.buildPayload(source, sessionId, uploaded);
+        const expected = NS.buildPayload(priced(source, job), sessionId, uploaded);
         if (await accountId() !== String(account)) throw fail('account');
         await patch({ stage: 'create-requested', status: 'running', sessionId, uploaded, expected, error: null });
         phase('create');

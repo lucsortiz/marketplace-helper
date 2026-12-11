@@ -4,7 +4,7 @@ Guía para agentes de código (Claude Code, Codex, Cursor…) que trabajen en es
 
 ## Qué es
 
-Extensión de Chrome **Manifest V3**, JavaScript plano (sin bundler, sin TypeScript, sin framework). Añade botones «Republicar» / «Republicar todo» al armario de Vinted (`/member/<id>`) y republica los anuncios del usuario: copia local → crear anuncio nuevo → verificar → borrar original. No es oficial y Vinted lo desaconseja en sus condiciones: **la protección de la cuenta es un requisito, no un extra** (`docs/ANTI_BAN.md`).
+Extensión de Chrome **Manifest V3**, JavaScript plano (sin bundler, sin TypeScript, sin framework). Añade botones «Republicar» / «Republicar varios» (con diálogo de selección y precio nuevo, `src/republishDialog.js`) al armario de Vinted (`/member/<id>`) y republica los anuncios del usuario: copia local → crear anuncio nuevo → verificar → borrar original. No es oficial y Vinted lo desaconseja en sus condiciones: **la protección de la cuenta es un requisito, no un extra** (`docs/ANTI_BAN.md`).
 
 ## Comandos
 

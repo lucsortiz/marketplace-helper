@@ -290,7 +290,7 @@
       title = clean(text.find(value => !/[€$£]|\b(?:EUR|USD|GBP)\b/i.test(value) && !noise.has(value)) || `Annonce ${id}`);
     }
     const priceText = text.find(value => /\d[\d\s.,]*\s*(?:€|EUR|\$|USD|£|GBP)/i.test(value)) || '';
-    const numeric = Number((priceText.match(/\d[\d\s.,]*/)?.[0] || '0').replace(/\s/g, '').replace(',', '.')) || 0;
+    const numeric = NS.parsePrice ? NS.parsePrice(priceText) : Number((priceText.match(/\d[\d\s.,]*/)?.[0] || '0').replace(/\s/g, '').replace(',', '.')) || 0;
     const currency = /\$|USD/i.test(priceText) ? 'USD' : /£|GBP/i.test(priceText) ? 'GBP' : 'EUR';
     // A card below the fold may still be lazy-loading its photo: currentSrc
     // and src can be empty (or a blank placeholder) until it scrolls into

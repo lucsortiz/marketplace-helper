@@ -613,9 +613,54 @@
         input.addEventListener('change', () => { void saveSettings(); });
       });
       const defaults = { itemDelay: 6, hourlyLimit: 8, dailyLimit: 40, itemCooldownHours: 72, breakEvery: 5, breakMinutes: 20, quietStart: 1, quietEnd: 8 };
+
       settingInputs.forEach(input => {
         const wrapper = node('span', null, 'setting-input');
-        input.before(wrapper); wrapper.append(input);
+        input.before(wrapper);
+        // − / + buttons around the number; holding one repeats the step.
+        const stepper = node('span', null, 'stepper');
+        const nudge = direction => {
+          const step = Number(input.step) || 1;
+          const min = input.min === '' ? -Infinity : Number(input.min);
+          const max = input.max === '' ? Infinity : Number(input.max);
+          const current = Number.isFinite(Number(input.value)) && input.value !== '' ? Number(input.value) : Number(defaults[input.name]) || 0;
+          const next = Math.min(max, Math.max(min, current + direction * step));
+          if (String(next) === input.value) return;
+          input.value = String(next);
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+        const stepButton = (label, direction, i18nKey) => {
+          const control = node('button', label, 'stepper-btn');
+          control.type = 'button';
+          control.dataset.i18nLabel = i18nKey;
+          control.setAttribute('aria-label', t(i18nKey.replace(/^ui/, '')));
+          let holdTimer = null, repeatTimer = null, repeated = false;
+          const stop = event => {
+            const wasRepeating = Boolean(repeatTimer);
+            clearTimeout(holdTimer); clearInterval(repeatTimer); holdTimer = repeatTimer = null;
+            if (wasRepeating) input.dispatchEvent(new Event('change', { bubbles: true }));
+            // Keep the flag only until the click that follows pointerup.
+            if (event.type !== 'pointerup') repeated = false;
+          };
+          // A plain click steps once; a click that ends a hold-repeat is ignored.
+          control.addEventListener('click', event => { event.preventDefault(); if (repeated) { repeated = false; return; } nudge(direction); });
+          control.addEventListener('pointerdown', () => {
+            clearTimeout(holdTimer); clearInterval(repeatTimer); repeated = false;
+            holdTimer = setTimeout(() => { repeated = true; nudge(direction); repeatTimer = setInterval(() => nudge(direction), 90); }, 450);
+          });
+          for (const type of ['pointerup', 'pointerleave', 'pointercancel']) control.addEventListener(type, stop);
+          return control;
+        };
+        const minus = stepButton('−', -1, 'uiDecrease');
+        const plus = stepButton('+', 1, 'uiIncrease');
+        const updateLimits = () => {
+          const value = Number(input.value);
+          minus.disabled = input.min !== '' && value <= Number(input.min);
+          plus.disabled = input.max !== '' && value >= Number(input.max);
+        };
+        stepper.append(minus, input, plus);
+        wrapper.append(stepper);
+        input.addEventListener('input', updateLimits); updateLimits();
         const reset = button('×', () => {
           input.value = defaults[input.name];
           updateReset(); input.focus();
@@ -623,10 +668,42 @@
         }, 'input-reset');
         reset.dataset.i18nLabel = 'uiResetField';
         reset.setAttribute('aria-label', t('ResetField'));
-        const updateReset = () => { reset.hidden = input.value === String(defaults[input.name]); };
+        const updateReset = () => { reset.hidden = input.value === String(defaults[input.name]); updateLimits(); };
         input.addEventListener('input', updateReset);
         wrapper.append(reset); updateReset();
       });
+    }
+    // Empty errors page: go back to the Vinted wardrobe and close this tab.
+    // 1) focus and reload a tab already showing a wardrobe; 2) otherwise open
+    // the wardrobe of the most recently republished account; 3) otherwise the
+    // Vinted home of the last site used.
+    async function wardrobeTarget() {
+      const vintedPatterns = (chrome.runtime.getManifest().host_permissions || []).filter(pattern => /^https:\/\/www\.vinted\./.test(pattern));
+      const tabs = await chrome.tabs.query({ url: vintedPatterns }).catch(() => []);
+      const wardrobeTab = tabs.filter(tab => /\/member\/\d+/.test(new URL(tab.url || 'about:blank').pathname))
+        .sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0))[0];
+      if (wardrobeTab) return { tab: wardrobeTab };
+      const s = state || await NS.control('state').catch(() => null);
+      const recent = [...(s?.history || [])].filter(entry => entry.origin && /^\d+$/.test(String(entry.accountId || '')))
+        .sort((a, b) => (b.at || 0) - (a.at || 0))[0]
+        || [...(s?.jobs || [])].filter(job => job.origin && /^\d+$/.test(String(job.accountId || '')))
+          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+      if (recent) return { url: `${recent.origin}/member/${recent.accountId}` };
+      const origin = Object.keys(s?.gates || {})[0] || tabs[0]?.url && new URL(tabs[0].url).origin || 'https://www.vinted.es';
+      return { url: `${origin}/` };
+    }
+    async function openWardrobeAndClose() {
+      const target = await wardrobeTarget();
+      if (target.tab) {
+        await chrome.tabs.update(target.tab.id, { active: true });
+        await chrome.windows.update(target.tab.windowId, { focused: true }).catch(() => {});
+        await chrome.tabs.reload(target.tab.id).catch(() => {});
+      } else {
+        await chrome.tabs.create({ url: target.url, active: true });
+      }
+      const current = await chrome.tabs.getCurrent().catch(() => null);
+      if (current?.id != null) await chrome.tabs.remove(current.id).catch(() => {});
+      else window.close();
     }
     if (page === 'pending') {
       $('#close-detail').onclick = () => $('#detail-dialog').close();
@@ -637,6 +714,7 @@
       if (NS.reporting?.enabled !== false) NS.reporting.getStatuses(false).then(() => { gridSignature = null; return refresh(); }).catch(() => {});
       if (requestedDetail) await openDetail(requestedDetail);
       installBulkDelete();
+      $('#open-wardrobe').onclick = () => { void openWardrobeAndClose(); };
       $('#import-backup').onclick = () => $('#import-file').click();
       $('#import-file').onchange = async event => {
         try {

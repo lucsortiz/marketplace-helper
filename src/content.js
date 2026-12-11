@@ -266,6 +266,97 @@
     void syncSavedErrors().catch(() => {});
     if (bulk === b) bulk = null;
   }
+  // After a successful republish in the focused tab, reload the wardrobe so
+  // the new listing shows. Only when it is safe: tab focused, on the own
+  // wardrobe, no scan running, no dialog open and no lease held (no
+  // republish mid-flight). Queued jobs survive the reload: the auto-resume
+  // at the bottom of this file picks them up again.
+  const REFRESH_DELAY_MS = 3000, REFRESH_RETRY_MS = 5000, REFRESH_GIVE_UP_MS = 60000;
+  let refreshTimer = null; // pending wardrobe reload after a successful republish
+  let staleCount = 0; // successful republishes this page has not been reloaded for
+  function tabFocused() { return document.visibilityState === 'visible' && document.hasFocus(); }
+  async function canRefreshWardrobe({ ignoreFocus = false } = {}) {
+    if ((!ignoreFocus && !tabFocused()) || bulkRunning) return false;
+    if (!/^\/member\/\d+/.test(location.pathname || '') || !document.querySelector('[data-testid="closet-seller-filters"]')) return false;
+    const visibleDialog = [...document.querySelectorAll('dialog[open], [role="dialog"], [aria-modal="true"]')]
+      .some(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+    if (visibleDialog) return false;
+    if (queue.some(entry => entry.running && entry.phase && entry.phase !== 'cooldown')) return false;
+    try {
+      const state = await NS.control('state');
+      const lease = state.gates?.[location.origin]?.lease;
+      if (lease && lease.until > Date.now()) return false;
+    } catch (_) { return false; }
+    return true;
+  }
+  // userInitiated: the "Refresh" button of the stale banner. It waits longer
+  // for a running republish to finish and never gives up silently.
+  function scheduleWardrobeRefresh({ userInitiated = false } = {}) {
+    if (refreshTimer) { if (!userInitiated) return; clearTimeout(refreshTimer); refreshTimer = null; }
+    if (!userInitiated && !tabFocused()) { showStaleBanner(); return; }
+    const startedAt = Date.now();
+    const giveUpMs = userInitiated ? 15 * 60000 : REFRESH_GIVE_UP_MS;
+    const attempt = async () => {
+      refreshTimer = null;
+      if (Date.now() - startedAt > giveUpMs) { showStaleBanner(); return; }
+      if (!userInitiated && !tabFocused()) { showStaleBanner(); return; }
+      if (await canRefreshWardrobe({ ignoreFocus: userInitiated })) {
+        NS.showNotice(message('wardrobeRefreshing'), 'success');
+        setTimeout(() => location.reload(), 400);
+      } else {
+        refreshTimer = setTimeout(attempt, REFRESH_RETRY_MS);
+      }
+    };
+    refreshTimer = setTimeout(attempt, userInitiated ? 0 : REFRESH_DELAY_MS);
+  }
+  // Fixed banner shown when republishes finished but the page was not
+  // reloaded (tab in the background, or reloading was not safe in time).
+  function ensureStaleStyles() {
+    if (document.getElementById('marketplace-helper-stale-style')) return;
+    const style = document.createElement('style');
+    style.id = 'marketplace-helper-stale-style';
+    style.textContent = `
+      #marketplace-helper-stale { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2147483000;
+        display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(760px, calc(100vw - 32px)); box-sizing: border-box; padding: 10px 10px 10px 16px;
+        background: #FFF6EC; color: #1F2A44; border: 1px solid #E2B9A6; border-left: 5px solid #D9734E; border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(31,42,68,.18); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+      #marketplace-helper-stale .mh-stale__msg { flex: 1 1 auto; min-width: 0; }
+      #marketplace-helper-stale .mh-stale__refresh { flex: none; cursor: pointer; border: 0; border-radius: 8px; padding: 8px 14px;
+        background: #B4532F; color: #fff; font: 600 13px/1.2 inherit; font-family: inherit; }
+      #marketplace-helper-stale .mh-stale__refresh:hover { background: #93411F; }
+      #marketplace-helper-stale .mh-stale__refresh:disabled { opacity: .7; cursor: progress; }
+      #marketplace-helper-stale .mh-stale__close { flex: none; cursor: pointer; border: 0; background: transparent; color: #6b6f7b;
+        width: 30px; height: 30px; border-radius: 8px; font-size: 16px; line-height: 1; }
+      #marketplace-helper-stale .mh-stale__close:hover { background: rgba(31,42,68,.08); color: #1F2A44; }
+    `;
+    document.head.appendChild(style);
+  }
+  function showStaleBanner() {
+    if (!staleCount) return;
+    ensureStaleStyles();
+    let banner = document.getElementById('marketplace-helper-stale');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'marketplace-helper-stale';
+      banner.setAttribute('role', 'status');
+      banner.setAttribute('aria-live', 'polite');
+      const text = document.createElement('div'); text.className = 'mh-stale__msg';
+      const refresh = document.createElement('button'); refresh.type = 'button'; refresh.className = 'mh-stale__refresh';
+      refresh.addEventListener('click', () => {
+        refresh.disabled = true;
+        refresh.textContent = message('staleWaiting');
+        scheduleWardrobeRefresh({ userInitiated: true });
+      });
+      const close = document.createElement('button'); close.type = 'button'; close.className = 'mh-stale__close'; close.textContent = '✕';
+      close.setAttribute('aria-label', message('closeButton'));
+      close.addEventListener('click', () => banner.remove());
+      banner.append(text, refresh, close);
+      document.body.appendChild(banner);
+    }
+    banner.querySelector('.mh-stale__msg').textContent = message('staleBanner', { count: staleCount });
+    const refresh = banner.querySelector('.mh-stale__refresh');
+    if (!refreshTimer) { refresh.disabled = false; refresh.textContent = message('staleRefresh'); }
+  }
   async function driveQueue() {
     const entry = queue[0];
     if (!entry) {
@@ -418,6 +509,7 @@
     }
     try {
       const result = await NS.republish(itemId, memberId, (phase, seconds) => {
+        entry.phase = phase;
         entry.due = phase === 'cooldown' ? Date.now() + seconds * 1000 : 0;
         paintQueue();
         const label = phaseLabel(phase, seconds);
@@ -457,6 +549,10 @@
       }
       savedErrorsByItem.delete(String(itemId));
       if (b) b.completed++;
+      staleCount++;
+      // Page refresh / stale banner are cosmetic: never let them turn a
+      // successful republish into an error.
+      try { if (tabFocused()) scheduleWardrobeRefresh(); else showStaleBanner(); } catch (_) {}
     } catch (error) {
       const btn = entry.btn;
       if (btn) { btn.disabled = false; NS.setButtonText(btn, message('retryButton')); btn.title = error?.message || ''; }

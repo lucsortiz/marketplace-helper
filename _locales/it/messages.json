@@ -513,5 +513,14 @@
   },
   "uiErrorItemCooldown": {
     "message": "Questo articolo è stato ripubblicato di recente. Attendi il periodo minimo tra due ripubblicazioni dello stesso articolo."
+  },
+  "uiOpenWardrobe": {
+    "message": "Apri il mio guardaroba"
+  },
+  "uiDecrease": {
+    "message": "Diminuisci"
+  },
+  "uiIncrease": {
+    "message": "Aumenta"
   }
 }

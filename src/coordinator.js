@@ -4,7 +4,7 @@
   // Conservative defaults. Vinted's terms forbid deleting and re-listing the
   // same item repeatedly or in bulk, so these settings only reduce risk; they
   // never make relisting "safe". See docs/ANTI_BAN.md before changing them.
-  const DEFAULTS = { showTransferButton: false, language: 'auto', itemDelay: 6, requestDelay: 1.5, hourlyLimit: 8, dailyLimit: 40,
+  const DEFAULTS = { showTransferButton: false, language: 'es', itemDelay: 6, requestDelay: 1.5, hourlyLimit: 8, dailyLimit: 40,
     itemMin: 180, itemMax: 540, requestMin: 1, requestMax: 2.5,
     itemCooldownHours: 72, quietHours: true, quietStart: 1, quietEnd: 8, breakEvery: 5, breakMinutes: 20 };
   // Hard ceilings the options page cannot exceed (stored values above them

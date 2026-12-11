@@ -1,10 +1,10 @@
 (function () {
   const NS = window.__MarketplaceHelper = window.__MarketplaceHelper || {};
   const catalogs = {};
-  let preferred = 'auto';
+  let preferred = 'es';
   function language(value) {
     const browser = (chrome.i18n.getUILanguage() || navigator.language || 'en').split('-')[0];
-    return ['fr', 'en', 'it', 'es'].includes(value === 'auto' ? browser : value) ? (value === 'auto' ? browser : value) : 'en';
+    return ['fr', 'en', 'it', 'es'].includes(value === 'auto' ? browser : value) ? (value === 'auto' ? browser : value) : 'es';
   }
   NS.t = (key, vars = {}) => {
     const message = catalogs[NS.language]?.[key]?.message || catalogs.en?.[key]?.message || key;

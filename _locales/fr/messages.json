@@ -514,5 +514,14 @@
   },
   "uiErrorItemCooldown": {
     "message": "Cet article a été republié récemment. Attendez le délai minimum entre deux republications du même article."
+  },
+  "uiOpenWardrobe": {
+    "message": "Ouvrir mon dressing"
+  },
+  "uiDecrease": {
+    "message": "Diminuer"
+  },
+  "uiIncrease": {
+    "message": "Augmenter"
   }
 }

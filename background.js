@@ -73,8 +73,9 @@ async function upsertTokensFromHeaders(origin, requestHeaders) {
   for (const h of requestHeaders) {
     if (!h || !h.name || !h.value) continue;
     const name = h.name.toLowerCase();
-    if (name === 'x-csrf-token' && current.csrf !== h.value) {
+    if (CSRF_HEADER_NAMES.has(name) && (current.csrf !== h.value || current.csrfHeader !== name)) {
       current.csrf = h.value;
+      current.csrfHeader = name;
       changed = true;
     } else if (name === 'x-anon-id' && current.anonId !== h.value) {
       current.anonId = h.value;
@@ -111,16 +112,58 @@ function isAllowedImageUrl(value) {
   }
 }
 
+// Header names Vinted has used for its session token.
+const CSRF_HEADER_NAMES = new Set(['x-csrf-token', 'x-xsrf-token']);
+// Per-origin capture diagnostics (paths and header names only, never values),
+// written to the action log when the token cannot be found.
+const CAPTURE_DIAG = new Map();
+function normalisedPath(url) {
+  try { return new URL(url).pathname.replace(/\d+/g, ':n').slice(0, 80); } catch (_) { return '?'; }
+}
+function noteCapture(origin, details) {
+  const diag = CAPTURE_DIAG.get(origin) || { requests: 0, withSession: 0, paths: new Set(), sessionPaths: new Set(), headerNames: new Set() };
+  CAPTURE_DIAG.set(origin, diag);
+  diag.requests++;
+  const path = normalisedPath(details.url);
+  if (diag.paths.size < 15) diag.paths.add(path);
+  let found = false;
+  for (const h of details.requestHeaders || []) {
+    const name = String(h?.name || '').toLowerCase();
+    if (/csrf|xsrf|anon|session|auth/.test(name) && diag.headerNames.size < 10) diag.headerNames.add(name);
+    if (CSRF_HEADER_NAMES.has(name) && h.value) found = true;
+  }
+  if (found) {
+    if (!diag.withSession) void storeActionLog('captura:sesion-ok', { origin, path });
+    diag.withSession++;
+    if (diag.sessionPaths.size < 10) diag.sessionPaths.add(path);
+  }
+}
+function captureDiagnostic(origin) {
+  const diag = CAPTURE_DIAG.get(origin);
+  return {
+    origin,
+    requestsSeen: diag?.requests || 0,
+    requestsWithSessionHeader: diag?.withSession || 0,
+    pathsSeen: [...(diag?.paths || [])],
+    pathsWithSessionHeader: [...(diag?.sessionPaths || [])],
+    sessionLikeHeaderNames: [...(diag?.headerNames || [])],
+  };
+}
+
 function captureVintedRequestHeaders(details) {
   const origin = allowedOriginFromUrl(details.url);
-  if (origin) void upsertTokensFromHeaders(origin, details.requestHeaders || []);
+  if (!origin) return;
+  noteCapture(origin, details);
+  void upsertTokensFromHeaders(origin, details.requestHeaders || []);
 }
 
 function enableHeaderCapture() {
   if (chrome.webRequest.onBeforeSendHeaders.hasListener(captureVintedRequestHeaders)) return;
   chrome.webRequest.onBeforeSendHeaders.addListener(
     captureVintedRequestHeaders,
-    { urls: VINTED_ORIGINS.map(origin => `${origin}/api/*`) },
+    // All requests the Vinted web app makes (not only /api/*): the session
+    // header moved paths before, and capture is read-only either way.
+    { urls: VINTED_ORIGINS.map(origin => `${origin}/*`), types: ['xmlhttprequest', 'other'] },
     ['requestHeaders']
   );
 }
@@ -209,7 +252,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg && msg.type === 'vinted:getTokens') {
     if (!origin) { sendResponse({ csrf: null, anonId: null }); return false; }
     void readTokens(origin)
-      .then(tokens => sendResponse({ csrf: tokens.csrf || null, anonId: tokens.anonId || null }))
+      .then(tokens => {
+        if (!tokens.csrf && msg.reportMissing) void storeActionLog('captura:sesion-no-encontrada', { ...captureDiagnostic(origin), pageHint: msg.pageHint || null });
+        sendResponse({ csrf: tokens.csrf || null, csrfHeader: tokens.csrfHeader || null, anonId: tokens.anonId || null });
+      })
       .catch(() => sendResponse({ csrf: null, anonId: null }));
     return true;
   }

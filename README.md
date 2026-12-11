@@ -4,7 +4,7 @@ Extensión de Chrome (Manifest V3) **no oficial** para republicar tus propios an
 
 > **No está afiliada a Vinted.** Las condiciones de uso de Vinted prohíben usar herramientas externas no autorizadas y borrar y volver a publicar el mismo artículo varias veces o en bloque. Usar esta extensión puede provocar restricciones o el cierre de la cuenta. Lee [docs/ANTI_BAN.md](docs/ANTI_BAN.md) antes de usarla.
 
-Versión actual: **1.0.0** · Repositorio: <https://github.com/lucsortiz/marketplace-helper>
+Versión actual: **1.0.1** · Repositorio: <https://github.com/lucsortiz/marketplace-helper>
 
 ## Licencia
 

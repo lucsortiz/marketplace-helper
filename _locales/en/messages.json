@@ -523,5 +523,11 @@
   },
   "uiIncrease": {
     "message": "Increase"
+  },
+  "uiErrorReviewRejected": {
+    "message": "Vinted did not publish the new listing after its review. The original is still online; you can try again."
+  },
+  "uiErrorReviewTimeout": {
+    "message": "The new listing has been under review for more than 72 hours. Nothing was deleted: check both listings on Vinted and remove the one you do not need."
   }
 }

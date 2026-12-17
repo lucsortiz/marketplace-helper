@@ -87,7 +87,7 @@
       storage: 'Storage', 'backup-missing': 'Storage', busy: 'Busy', missing: 'Missing', ineligible: 'Ineligible',
       network: 'Network', incomplete: 'Incomplete', 'unsafe-cleanup': 'Cleanup', 'cleanup-unconfirmed': 'Cleanup', 'original-missing': 'Cleanup',
       'http-server': 'ServerDown', http: 'Rejected', 'bad-response': 'BadResponse',
-      'hour-limit': 'Limit', 'day-limit': 'Limit', 'item-cooldown': 'ItemCooldown' };
+      'hour-limit': 'Limit', 'day-limit': 'Limit', 'item-cooldown': 'ItemCooldown', 'review-rejected': 'ReviewRejected', 'review-timeout': 'ReviewTimeout' };
     return t(`Error${map[code] || 'Generic'}`);
   }
   function detailedReason(job) {
@@ -165,7 +165,7 @@
     btn.dataset.wired = '1';
     btn.addEventListener('click', () => {
       btn.disabled = true;
-      const items = state.jobs.filter(job => job.status !== 'error' && !job.done && job.stage !== 'deleted');
+      const items = state.jobs.filter(job => job.status !== 'error' && !job.done && job.stage !== 'deleted' && job.stage !== 'awaiting-review');
       Promise.all(items.map(job => NS.control('forget', { key: job.key, onlyIfQueued: true }).catch(() => {})))
         .then(() => { queueSignature = null; return refresh(); })
         .catch(() => status('LoadFailed'))
@@ -253,7 +253,7 @@
   async function renderQueue() {
     const card = $('#queue-card');
     if (!card) return;
-    const items = state.jobs.filter(job => job.status !== 'error' && !job.done && job.stage !== 'deleted')
+    const items = state.jobs.filter(job => job.status !== 'error' && !job.done && job.stage !== 'deleted' && job.stage !== 'awaiting-review')
       .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
     card.hidden = !items.length;
     if ($('#queue-cancel-all')) $('#queue-cancel-all').hidden = !items.length;

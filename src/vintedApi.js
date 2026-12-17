@@ -541,9 +541,26 @@
   // Une création qui renvoie un identifiant peut encore être en cours de
   // traitement. On confirme explicitement que la nouvelle annonce est
   // éditable et non masquée avant d'autoriser la suppression de l'originale.
+  // Fields that may say a listing is not public yet. Only names and short
+  // primitive values are kept (for diagnostics), never user content.
+  function reviewSignals(item) {
+    const out = {};
+    for (const [name, value] of Object.entries(item || {})) {
+      if (!/^(is_|status|review|moderat|visib|state|item_closing|can_)/i.test(name)) continue;
+      if (typeof value === 'boolean' || typeof value === 'number' || (typeof value === 'string' && value.length <= 40)) out[name] = value;
+      if (Object.keys(out).length >= 30) break;
+    }
+    return out;
+  }
+  function underReview(item) {
+    const text = [item.status, item.item_status, item.state, item.moderation_status, item.review_status]
+      .filter(value => typeof value === 'string').join(' ').toLowerCase();
+    return Boolean(item.is_under_review || item.under_review || item.is_in_review || /review|revis|moderat|pending/.test(text));
+  }
   async function verifyCreatedItem(csrf, itemId) {
     const anonId = await getAnonId();
     const attempts = 3;
+    let lastReason = 'unconfirmed';
     for (let attempt = 0; attempt < attempts; attempt++) {
       if (attempt > 0) await sleep(2000);
       try {
@@ -560,17 +577,20 @@
           if (res.status === 401 || res.status === 403) clearCapturedTokens();
           return { ok: false, reason: codeForHttpFailure(res.status, body) };
         }
+        if (res.status === 404 || res.status === 410) { lastReason = 'missing'; continue; }
         if (!res.ok) continue;
         const json = await res.json().catch(() => null);
         const item = json && (json.item || json);
         if (!item || String(item.id || '') !== String(itemId)) continue;
-        if (item.is_processing || item.is_draft || item.is_hidden || item.is_closed) {
-          return { ok: false, reason: 'not-active', item };
-        }
+        // Closed or back to draft: Vinted refused or removed the copy.
+        if (item.is_closed || item.is_draft) return { ok: false, reason: 'closed', item, flags: reviewSignals(item) };
+        // Not public yet (Vinted's "under review", photo processing, hidden by
+        // moderation): the copy exists but must not replace the original yet.
+        if (item.is_processing || item.is_hidden || underReview(item)) return { ok: false, reason: 'not-active', item, flags: reviewSignals(item) };
         return { ok: true, item };
       } catch (_) {}
     }
-    return { ok: false, reason: 'unconfirmed' };
+    return { ok: false, reason: lastReason };
   }
 
   async function deleteItem(csrf, itemId) {

@@ -147,6 +147,7 @@
       storage: 'republishErrorStorage', 'backup-missing': 'republishErrorStorage', missing: 'republishErrorMissing',
       'hour-limit': 'republishErrorLimit', 'day-limit': 'republishErrorLimit', busy: 'republishErrorBusy',
       'item-cooldown': 'republishErrorItemCooldown',
+      'review-rejected': 'republishErrorReviewRejected', 'review-timeout': 'republishErrorReviewTimeout',
     };
     return message(keys[error?.code] || 'republishErrorGeneric');
   }
@@ -207,6 +208,7 @@
 
   async function syncSavedErrors() {
     const local = await NS.control('state');
+    try { applyReviewButtons(local.jobs || []); } catch (_) {}
     // A resolved failure (validated manually, or its GitHub issue closed) no
     // longer surfaces the "see details" button on the wardrobe.
     savedErrorsByItem = new Map(local.jobs.filter(job => job.status === 'error' && !job.resolved).map(job => [String(job.itemId), job]));
@@ -262,7 +264,8 @@
     b.btn.disabled = false;
     b.btn._cancelBulk = null;
     b.btn.title = '';
-    NS.showNotice(message('bulkFinished', { count: b.completed, total: b.total }), 'success');
+    NS.showNotice(message('bulkFinished', { count: b.completed, total: b.total })
+      + (b.review ? ' ' + message('bulkReviewNotice', { count: b.review }) : ''), 'success');
     void syncSavedErrors().catch(() => {});
     if (bulk === b) bulk = null;
   }
@@ -357,6 +360,41 @@
     const refresh = banner.querySelector('.mh-stale__refresh');
     if (!refreshTimer) { refresh.disabled = false; refresh.textContent = message('staleRefresh'); }
   }
+  // The original of a copy waiting for Vinted's review keeps a disabled
+  // "under review" button so it is not relisted a second time meanwhile.
+  function markReviewButton(btn) {
+    if (!btn) return;
+    btn.classList.remove('is-error', 'is-loading');
+    btn.classList.add('is-review');
+    btn.disabled = true;
+    NS.setButtonText(btn, `⏳ ${message('reviewButton')}`);
+    btn.title = message('reviewButtonTitle');
+  }
+  function applyReviewButtons(jobs) {
+    for (const job of jobs) {
+      if (job.stage !== 'awaiting-review' || job.status !== 'review') continue;
+      if (queue.some(entry => entry.itemId === String(job.itemId) && entry.running)) continue;
+      markReviewButton(buttonForItem(String(job.itemId)));
+    }
+  }
+  // Copies waiting for Vinted's review are rechecked from the wardrobe page
+  // when nothing else is queued, at most every REVIEW_RECHECK_MS each. Each
+  // recheck goes through the coordinator like any republish (pace, limits).
+  const REVIEW_RECHECK_MS = 15 * 60 * 1000;
+  function reviewDue(job) { return Date.now() - Number(job.reviewCheckedAt || 0) >= REVIEW_RECHECK_MS; }
+  async function reviewRecheck() {
+    if (queue.length || bulkRunning || bulk) return;
+    const memberMatch = (location.pathname || '').match(/^\/member\/(\d+)/);
+    if (!memberMatch || !document.querySelector('[data-testid="closet-seller-filters"]')) return;
+    const memberId = memberMatch[1];
+    const current = await NS.control('state');
+    const lease = current.gates?.[location.origin]?.lease;
+    if (lease && lease.until > Date.now()) return;
+    const due = current.jobs.filter(job => job.origin === location.origin && String(job.sourceAccountId || job.accountId) === memberId &&
+      job.stage === 'awaiting-review' && job.status === 'review' && reviewDue(job));
+    for (const job of due) void runRepublishOnButton(buttonForItem(String(job.itemId)), String(job.itemId), memberId, false);
+  }
+  setInterval(() => { reviewRecheck().catch(() => {}); }, 3 * 60 * 1000);
   async function driveQueue() {
     const entry = queue[0];
     if (!entry) {
@@ -528,6 +566,16 @@
         // "Tout republier" itself stays untouched during a run — progress
         // lives on the "Liste d'attente" button and in the popup instead.
       }, () => cancelRequested || Boolean(b?.cancelled));
+      if (!result.ok && result.review) {
+        // Vinted keeps the new copy "under review": both listings stay, the
+        // queue moves on and the copy is rechecked later (see reviewRecheck).
+        markReviewButton(entry.btn);
+        if (b) b.review = (b.review || 0) + 1;
+        else NS.showNotice(message('reviewNotice'), 'success');
+        staleCount++;
+        try { if (tabFocused()) scheduleWardrobeRefresh(); else showStaleBanner(); } catch (_) {}
+        return;
+      }
       if (!result.ok) {
         const btn = entry.btn;
         if (result.cancelled) {
@@ -633,7 +681,7 @@
   // Pushes every job left "queued" by the wardrobe scan into the shared
   // queue as one batch, in scan order, and hands progress display of the
   // "Tout republier" chip over to performItem/driveQueue.
-  function startBulk(btn, memberId, jobs) {
+  function startBulk(btn, memberId, jobs, { resumed = false } = {}) {
     // A listing already sitting in the queue (a manual Republier click got
     // to it first) must not get a second, duplicate entry here.
     const fresh = jobs.filter(job => !queue.some(entry => entry.itemId === job.itemId && entry.memberId === memberId));
@@ -657,6 +705,7 @@
     }
     if (!queueTimer) queueTimer = setInterval(paintQueue, 1000);
     paintQueue();
+    if (!resumed) void NS.control('batch-start', { keys: fresh.map(job => job.key) }).then(() => NS.refreshBatchPanel?.()).catch(() => {});
     void driveQueue();
   }
   async function queueAllItems(btn) {
@@ -1081,13 +1130,14 @@
           const pending = resumeState.jobs
             .filter(job => job.origin === location.origin &&
               String(job.sourceAccountId || job.accountId) === memberId &&
-              !job.done && job.stage !== 'deleted' && job.status !== 'error')
+              !job.done && job.stage !== 'deleted' && job.status !== 'error' && (job.stage !== 'awaiting-review' || reviewDue(job)))
             .sort((a, c) => (a.createdAt || 0) - (c.createdAt || 0));
+          applyReviewButtons(resumeState.jobs);
           // A "Tout republier" batch interrupted by the reload resumes as
           // one group under the chip (progress + cancel-all) instead of as
           // separate silent items; individual Republier clicks stay separate.
-          const bulkJobs = pending.filter(job => job.queuedVia === 'bulk');
-          const manualJobs = pending.filter(job => job.queuedVia !== 'bulk');
+          const bulkJobs = pending.filter(job => job.queuedVia === 'bulk' && job.stage !== 'awaiting-review');
+          const manualJobs = pending.filter(job => job.queuedVia !== 'bulk' || job.stage === 'awaiting-review');
           // Only an already-visible "Republier" button gets its text driven
           // live; an item with none still resumes in the background and
           // shows up in the popup's queue list instead of spawning one.
@@ -1095,7 +1145,7 @@
             void runRepublishOnButton(buttonForItem(job.itemId), job.itemId, memberId, false);
           }
           const chipBtn = document.querySelector('.vinted-relist-all-btn');
-          if (bulkJobs.length && chipBtn && !bulk) startBulk(chipBtn, memberId, bulkJobs);
+          if (bulkJobs.length && chipBtn && !bulk) startBulk(chipBtn, memberId, bulkJobs, { resumed: true });
         }
       } catch (_) {}
     }

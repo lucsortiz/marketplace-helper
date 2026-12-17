@@ -523,5 +523,11 @@
   },
   "uiIncrease": {
     "message": "Augmenter"
+  },
+  "uiErrorReviewRejected": {
+    "message": "Vinted n’a pas publié la nouvelle annonce après vérification. L’originale est toujours en ligne ; vous pouvez réessayer."
+  },
+  "uiErrorReviewTimeout": {
+    "message": "La nouvelle annonce est en vérification depuis plus de 72 heures. Rien n’a été supprimé : vérifiez les deux annonces sur Vinted et supprimez celle en trop."
   }
 }

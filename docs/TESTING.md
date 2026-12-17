@@ -34,6 +34,8 @@ Vinted prohíbe republicar en bloque y limita tener varias cuentas, así que la 
 
 - [ ] Pulsa **Republicar** en un artículo: se abre un diálogo con su miniatura y precio. Prueba **−10 %** (el precio nuevo baja y el actual aparece tachado) y **↺** (vuelve al actual). Pulsa **Cancelar**: no debe pasar nada.
 - [ ] **Republicar varios**: tras escanear el armario sale la lista con casillas, miniaturas y precios; desmarca algunos, aplica **−5 %** a los seleccionados y comprueba que el botón dice «Republicar N». Cancela sin republicar.
+- [ ] Tras lanzar **Republicar varios**, aparece el panel de progreso encima de «N artículos»; al recargar la página sigue ahí con los mismos números.
+- [ ] Si Vinted deja un anuncio «En revisión», el lote sigue con el siguiente, el botón del original muestra «⏳ En revisión» y el original no se borra hasta que Vinted publica el nuevo.
 - [ ] Pulsa **Republicar** en un artículo que lleve tiempo sin vistas. Las fases (copia local → fotos → creando → verificando → eliminando el original) se muestran en el botón.
 - [ ] El anuncio nuevo aparece en el armario con las mismas fotos, título y descripción, y con el precio elegido en el diálogo; el original desaparece.
 - [ ] Con la pestaña en primer plano, unos segundos después del ✅ aparece «Actualizando tu armario…» y la página se recarga mostrando el anuncio nuevo.

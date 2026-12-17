@@ -30,6 +30,10 @@
         border-color: #F9BB42 !important; background: transparent !important; color: #b4532f !important;
       }
       .marketplace-helper-btn.is-republished .marketplace-helper-app-icon { display: none; }
+      .marketplace-helper-btn.is-review {
+        opacity: 1 !important; cursor: help !important; border-color: #E9C46A !important; background: #fff8e6 !important; color: #866219 !important;
+      }
+      .marketplace-helper-btn.is-review .marketplace-helper-app-icon { display: none; }
       .marketplace-helper-btn.is-error {
         border-color: #c5221f !important; background: #fff5f5 !important; color: #a50e0e !important;
       }

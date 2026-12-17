@@ -99,8 +99,24 @@
     if (job.source.photos?.length !== job.blobs.length) throw fail('photos', null, { phase: 'verify', check: 'source-backup-photo-count', ...counts });
     if (!job.expected?.item || !sameBusiness(NS.buildPayload(priced(job.source, job), '', []).item, job.expected.item)) throw fail('integrity');
     const result = await NS.verifyCreatedItem(csrf, job.newItemId);
-    trace && trace.event('verify-response', { ok: Boolean(result?.ok), photoCount: Array.isArray(result?.item?.photos) ? result.item.photos.length : 0 });
-    if (!result.ok) throw fail(result.reason || 'unconfirmed', null, { phase: 'verify', check: 'created-item-response', ...counts });
+    trace && trace.event('verify-response', { ok: Boolean(result?.ok), reason: result?.reason || null, photoCount: Array.isArray(result?.item?.photos) ? result.item.photos.length : 0 });
+    if (!result.ok) {
+      // Not public yet (Vinted "under review") or not readable right now: hold
+      // the job instead of treating the copy as broken. Never delete either.
+      if (['not-active', 'unconfirmed'].includes(result.reason)) {
+        const error = fail('in-review', null, { phase: 'verify', check: 'created-item-review', ...counts });
+        error.reviewFlags = result.flags || null;
+        throw error;
+      }
+      // A copy that was waiting for review and is now gone or closed was
+      // refused by Vinted: the original was never touched.
+      if (job.stage === 'awaiting-review' && ['missing', 'closed'].includes(result.reason)) {
+        const error = fail('review-rejected', null, { phase: 'verify', check: 'created-item-review', ...counts });
+        error.reviewFlags = result.flags || null;
+        throw error;
+      }
+      throw fail(result.reason === 'missing' || result.reason === 'closed' ? 'unconfirmed' : result.reason || 'unconfirmed', null, { phase: 'verify', check: 'created-item-response', ...counts });
+    }
     const fresh = result.item;
     if (!eligible(fresh)) throw fail('unconfirmed');
     const owner = fresh.user_id || fresh.user?.id;
@@ -166,7 +182,7 @@
       try {
         // Persist the decision before any DELETE. Resumes must finish cleanup,
         // never verify-and-delete the original or create another copy instead.
-        if (job.stage === 'created') await patch({ stage: 'rollback-requested', rollbackCause, status: 'running' });
+        if (job.stage === 'created' || job.stage === 'awaiting-review') await patch({ stage: 'rollback-requested', rollbackCause, status: 'running' });
         else if (job.stage === 'rollback-requested') await patch({ status: 'running' });
         if (job.stage !== 'rollback-requested') throw fail('unsafe-cleanup');
       phase('cleanup');
@@ -320,7 +336,17 @@
       }
       const csrf = await NS.getCsrf();
       phase('verify');
-      await verify(job, csrf, trace);
+      try { await verify(job, csrf, trace); }
+      catch (e) {
+        if (e?.code === 'in-review') {
+          const hold = await NS.control('review-hold', { key, flags: e.reviewFlags });
+          job = { ...job, stage: 'awaiting-review', status: hold.timedOut ? 'error' : 'review' };
+          if (hold.timedOut) throw fail('review-timeout');
+          return { ok: false, review: true, itemId, jobKey: key, newItemId: job.newItemId };
+        }
+        if (e?.code === 'review-rejected') await patch({ stage: 'rolled-back' });
+        throw e;
+      }
       const current = await original(itemId);
       if (current) {
         if (!eligible(current)) throw fail('ineligible');
@@ -344,7 +370,10 @@
     } catch (e) {
       // Only while the original deletion has NOT been requested. A lost
       // original-delete response must never lead to deleting the remaining copy.
-      if (held && relistValidated && job?.stage === 'created' && !rollbackAttempted) e = await rollbackCopy(e);
+      // A copy that waited for review is also removed when the original was
+      // sold/reserved or edited meanwhile: it must not become a duplicate.
+      const reviewCopyObsolete = job?.stage === 'awaiting-review' && ['ineligible', 'original-changed'].includes(e?.code);
+      if (held && relistValidated && (job?.stage === 'created' || reviewCopyObsolete) && !rollbackAttempted) e = await rollbackCopy(e);
       if (e?.code === 'cancelled') {
         if (held && job) {
           try { await patch({ status: job.complete ? 'waiting' : 'incomplete', error: null, errorDetail: null, reportTimestamp: null }); } catch (_) {}

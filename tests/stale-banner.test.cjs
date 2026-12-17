@@ -19,7 +19,7 @@ function element(tag) {
   return el;
 }
 
-function run({ focused }) {
+function run({ focused, republish = async () => ({ ok: true }) }) {
   const body = element('body'); const head = element('head');
   const timers = [];
   let reloaded = 0;
@@ -39,9 +39,9 @@ function run({ focused }) {
     savedErrorsByItem: new Map(), async syncSavedErrors() {},
     NS: {
       i18n: () => ({ relistButton: 'Republicar', relistAllButton: 'Republicar todo', clickToCancel: 'Cancelar' }),
-      setChipButtonText() {}, setButtonText() {}, showNotice() {}, reportError() { throw new Error('unexpected error report'); },
+      setChipButtonText() {}, setButtonText() {}, showNotice() {}, reportError(scope, error) { throw new Error('unexpected error report: ' + (error && error.message)); },
       async control(action) { return action === 'state' ? { settings: { itemDelay: 6 }, gates: {} } : {}; },
-      async republish() { return { ok: true }; },
+      republish: (...args) => republish(...args),
     },
   });
   vm.runInContext(code, context);
@@ -82,4 +82,14 @@ test('in a focused tab, a success schedules a reload and shows no banner', async
   await flush();
   assert.equal(e.body.children.some(el => el.id === 'marketplace-helper-stale'), false);
   assert.equal(e.timers[0].ms, 3000);
+});
+
+test('a listing kept under review by Vinted does not stop the batch', async () => {
+  const calls = [];
+  const e = run({ focused: false, republish: async itemId => { calls.push(itemId); return itemId === '1' ? { ok: false, review: true, itemId } : { ok: true }; } });
+  e.context.startBulk({}, '123', [{ itemId: '1' }, { itemId: '2' }, { itemId: '3' }]);
+  await flush();
+  assert.deepEqual(calls, ['1', '2', '3']);
+  const banner = e.body.children.find(el => el.id === 'marketplace-helper-stale');
+  assert.deepEqual(JSON.parse(banner.querySelector('.mh-stale__msg').textContent), { key: 'staleBanner', count: 3 });
 });

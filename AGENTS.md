@@ -35,6 +35,9 @@ Flujo de una republicación (`src/republishEngine.js` → `NS.republish`):
 3. Subir fotos → `create-requested` → crear → `created`.
 4. Verificar la copia contra lo esperado → `delete-requested` → borrar original → `deleted` → `finish`.
 5. Si la verificación falla antes de borrar el original: `rollback-requested` → borrar **solo** la copia.
+6. Si Vinted deja la copia «en revisión» (no activa o aún no legible): `review-hold` → etapa `awaiting-review`. No se borra **ni el original ni la copia**; la cola sigue y la copia se recomprueba cada 15 min (`reviewRecheck` en `content.js`). Publicada → se borra el original; desaparecida/cerrada → `review-rejected` (el original sigue); original vendido/editado mientras tanto → se retira la copia; más de 72 h → `review-timeout` para el usuario. La creación cuenta para límites y enfriamiento desde el `review-hold` (`finish` no la cuenta dos veces).
+
+El progreso de «Republicar varios» se guarda en el coordinador (`batch-start`, `batch-status`, `batch-dismiss`) y lo pinta `src/batchPanel.js` sobre el listado del armario, así sobrevive a recargas.
 
 Cada etapa se persiste antes de la acción de red. Nunca repitas a ciegas una escritura cuya respuesta se perdió: se reconcilia leyendo (`reconcileCreated`, lecturas de `original`).
 

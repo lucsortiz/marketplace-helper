@@ -522,5 +522,11 @@
   },
   "uiIncrease": {
     "message": "Aumenta"
+  },
+  "uiErrorReviewRejected": {
+    "message": "Vinted non ha pubblicato il nuovo annuncio dopo la revisione. L’originale è ancora online; puoi riprovare."
+  },
+  "uiErrorReviewTimeout": {
+    "message": "Il nuovo annuncio è in revisione da più di 72 ore. Non è stato eliminato nulla: controlla entrambi gli annunci su Vinted ed elimina quello in più."
   }
 }

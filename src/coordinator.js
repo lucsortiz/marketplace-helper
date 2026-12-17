@@ -46,9 +46,10 @@
   const error = (code, detail = {}) => Object.assign(new Error(code), { code, ...detail });
   async function state() {
     const data = await chrome.storage.local.get(KEY);
-    const current = Object.assign({ settings: DEFAULTS, gates: {}, history: [], scans: {} }, data[KEY] || {});
+    const current = Object.assign({ settings: DEFAULTS, gates: {}, history: [], scans: {}, batches: {} }, data[KEY] || {});
     current.settings = settings(current.settings);
     current.scans ||= {};
+    current.batches ||= {};
     return current;
   }
   const save = value => chrome.storage.local.set({ [KEY]: value });
@@ -112,6 +113,60 @@
     if (daily.length >= cfg.dailyLimit) throw error('day-limit', { until: daily[daily.length - cfg.dailyLimit].at + 86400000 });
     const hourly = daily.filter(entry => entry.at > now - 3600000);
     if (hourly.length >= cfg.hourlyLimit) throw error('hour-limit', { until: hourly[hourly.length - cfg.hourlyLimit].at + 3600000 });
+  }
+  // A new listing Vinted keeps "under review" is not public yet: the original
+  // stays online and the copy is rechecked later. After this long without
+  // approval the job is handed to the user instead of being rechecked forever.
+  const REVIEW_TIMEOUT_MS = 72 * 60 * 60 * 1000;
+  const CONTINUING_STAGES = ['create-requested', 'created', 'awaiting-review', 'delete-requested', 'deleted', 'rollback-requested'];
+  // Which item flags Vinted returned while the copy was not active (names and
+  // short primitive values only), so the exact "under review" signal is known.
+  function cleanReviewFlags(value) {
+    if (!value || typeof value !== 'object') return null;
+    const out = {};
+    for (const [name, flag] of Object.entries(value).slice(0, 30)) {
+      if (!/^[a-z0-9_]{1,40}$/i.test(name)) continue;
+      if (typeof flag === 'boolean' || typeof flag === 'number') out[name] = flag;
+      else if (typeof flag === 'string' && flag.length <= 40 && /^[a-z0-9_ -]*$/i.test(flag)) out[name] = flag;
+    }
+    return Object.keys(out).length ? out : null;
+  }
+  // Progress of a "republish multiple" batch, derived from durable state so it
+  // survives page reloads: history (done), jobs (pending/review/error) and the
+  // gate (current item, next slot, pauses).
+  async function batchStatus(s, cfg, origin) {
+    const batch = s.batches[origin];
+    if (!batch) return null;
+    const g = gate(s, origin);
+    const jobs = new Map((await JobStore.all()).filter(job => job.origin === origin).map(job => [job.key, job]));
+    const counts = { done: 0, review: 0, error: 0, running: 0, pending: 0, cancelled: 0 };
+    let current = null;
+    for (const key of batch.keys) {
+      const job = jobs.get(key);
+      const doneEntry = s.history.find(entry => entry.key === key && entry.at >= batch.startedAt && !entry.review);
+      if (doneEntry && (!job || job.done || job.stage === 'deleted')) { counts.done++; continue; }
+      if (!job || job.done) { counts[doneEntry ? 'done' : 'cancelled']++; continue; }
+      if (job.stage === 'awaiting-review' && job.status !== 'error') { counts.review++; continue; }
+      if (job.status === 'error') { counts.error++; continue; }
+      const leaseActive = g.lease && g.lease.until > Date.now() && g.lease.key === key;
+      if (leaseActive || job.status === 'running') {
+        counts.running++;
+        current = { itemId: job.itemId, title: job.source?.title || null };
+        continue;
+      }
+      counts.pending++;
+    }
+    let limitUntil = 0;
+    try { limited(s, cfg); } catch (e) { limitUntil = e.until || 0; }
+    const quietMs = quietWaitMs(cfg);
+    return {
+      id: batch.id, startedAt: batch.startedAt, total: batch.keys.length, counts, current,
+      finished: counts.running + counts.pending === 0,
+      nextItemAt: g.nextItem || 0, blockedUntil: g.blockedUntil > Date.now() ? g.blockedUntil : 0, blockedReason: g.reason || null,
+      limitUntil, quietUntil: quietMs ? Date.now() + quietMs : 0, itemDelayMinutes: cfg.itemDelay,
+      leaseActive: Boolean(g.lease && g.lease.until > Date.now()),
+      lastDoneAt: Math.max(0, ...s.history.filter(entry => batch.keys.includes(entry.key) && entry.at >= batch.startedAt).map(entry => entry.at)),
+    };
   }
   // An item recreated recently (its id is the newItemId of a recent history
   // entry, or it is the same original id) must not be relisted again yet:
@@ -264,6 +319,7 @@
   async function prune(s) {
     for (const [origin, g] of Object.entries(s.gates)) if (g.lease && g.lease.until <= Date.now()) await release(s, origin, 'interrupted');
     s.history = s.history.filter(h => h.at > Date.now() - HISTORY_RETENTION_MS);
+    for (const [origin, batch] of Object.entries(s.batches || {})) if (batch.startedAt < Date.now() - 7 * 86400000) delete s.batches[origin];
   }
   async function handle(msg, sender, origin, trusted) {
     return serial(async () => {
@@ -329,7 +385,11 @@
         }
         case 'item-check': {
           if (!/^\d+$/.test(String(msg.itemId))) throw error('account');
-          assertItemCooldown(s, cfg, origin, msg.itemId);
+          // A job past creation (e.g. waiting for Vinted's review) is a
+          // continuation, not a new relist: it must be allowed to finish.
+          const continuing = (await JobStore.all()).some(job => job.origin === origin && String(job.itemId) === String(msg.itemId) &&
+            !job.done && CONTINUING_STAGES.includes(job.stage));
+          if (!continuing) assertItemCooldown(s, cfg, origin, msg.itemId);
           return {};
         }
         case 'heartbeat': owned(g, msg, sender).until = Date.now() + LEASE_MS; await save(s); return {};
@@ -494,6 +554,41 @@
           await patchJob(job.key, patch);
           await save(s); return {};
         }
+        case 'review-hold': {
+          // The copy exists but Vinted has not made it public yet ("under
+          // review"). Keep both listings, free the slot, recheck later.
+          const lease = owned(g, msg, sender);
+          const job = await JobStore.get(msg.key);
+          if (!job || job.origin !== origin || !['created', 'awaiting-review'].includes(job.stage) || !job.newItemId) throw error('integrity');
+          const now = Date.now();
+          const reviewSince = job.reviewSince || now;
+          const timedOut = now - reviewSince > REVIEW_TIMEOUT_MS;
+          await patchJob(job.key, { stage: 'awaiting-review', status: timedOut ? 'error' : 'review', error: timedOut ? 'review-timeout' : null,
+            reviewSince, reviewCheckedAt: now, reviewChecks: Number(job.reviewChecks || 0) + 1,
+            reviewFlags: cleanReviewFlags(msg.flags) || job.reviewFlags || null });
+          // The listing was created: it counts toward the limits and the
+          // per-item cooldown from now on (finish will not count it twice).
+          if (!s.history.some(entry => entry.key === job.key && entry.newItemId === String(job.newItemId))) {
+            s.history.push({ key: job.key, origin, accountId: job.accountId, newItemId: String(job.newItemId), review: true,
+              sourceAccountId: job.sourceAccountId || job.accountId, targetAccountId: job.targetAccountId || job.accountId, at: now });
+          }
+          lease.key = null; lease.started = true; lease.completed = true; lease.until = now + LEASE_MS;
+          await save(s);
+          return { timedOut };
+        }
+        case 'batch-start': {
+          const keys = [...new Set((msg.keys || []).map(String).filter(k => k.startsWith(`${origin}|`)))].slice(0, 500);
+          if (!keys.length) return {};
+          s.batches[origin] = { id: crypto.randomUUID(), startedAt: Date.now(), keys };
+          await save(s);
+          return { id: s.batches[origin].id };
+        }
+        case 'batch-status': return { batch: await batchStatus(s, cfg, origin) };
+        case 'batch-dismiss': {
+          if (s.batches[origin] && (!msg.id || s.batches[origin].id === msg.id)) delete s.batches[origin];
+          await save(s);
+          return {};
+        }
         case 'finish': {
           const lease = owned(g, msg, sender);
           const job = await JobStore.get(msg.key);
@@ -502,7 +597,11 @@
           // Chrome stops between the two durable writes. A later state read
           // also removes any such completed residue.
           await patchJob(job.key, { stage: 'verified', status: 'waiting', error: null, done: true });
-          s.history.push({ key: job.key, origin, accountId: job.accountId, newItemId: String(job.newItemId),
+          // A listing that waited for Vinted's review was already counted when
+          // it was created: mark that entry as published instead of adding one.
+          const counted = s.history.find(entry => entry.key === job.key && entry.newItemId === String(job.newItemId));
+          if (counted) delete counted.review;
+          else s.history.push({ key: job.key, origin, accountId: job.accountId, newItemId: String(job.newItemId),
             sourceAccountId: job.sourceAccountId || job.accountId, targetAccountId: job.targetAccountId || job.accountId, at: Date.now() });
           lease.key = null; lease.started = true; lease.completed = true; lease.until = Date.now() + LEASE_MS;
           await save(s);

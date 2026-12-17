@@ -620,3 +620,88 @@ test('set-price rejects invalid amounts and anything after creation was requeste
   await e.call('patch', { lease, key, values: { stage: 'create-requested' } });
   await assert.rejects(e.call('set-price', { key, newPrice: 10 }), { code: 'uncertain' });
 });
+
+// ---- Vinted "under review" -------------------------------------------------
+const inReview = () => ({ ok: false, reason: 'not-active', item: { id: 20 }, flags: { is_processing: false, is_hidden: true, status: 'under_review' } });
+
+test('a copy under review keeps both listings, frees the slot and counts toward the limits once', async () => {
+  const e = await engine();
+  e.NS.verifyCreatedItem = async () => inReview();
+  const result = await e.run();
+  assert.equal(result.ok, false); assert.equal(result.review, true);
+  assert.equal(e.stats().deletions, 0); assert.equal(e.stats().copyDeletions, 0);
+  const job = await e.job();
+  assert.equal(job.stage, 'awaiting-review'); assert.equal(job.status, 'review');
+  assert.deepEqual({ ...job.reviewFlags }, { is_processing: false, is_hidden: true, status: 'under_review' });
+  const state = await e.call('state');
+  assert.equal(state.history.length, 1); assert.equal(state.history[0].review, true);
+  assert.equal(state.gates[origin].lease, null);
+});
+
+test('once Vinted publishes the copy, a recheck deletes the original without counting it twice', async () => {
+  const e = await engine();
+  e.NS.verifyCreatedItem = async () => inReview();
+  await e.run();
+  e.advance(ITEM_GAP);
+  e.NS.verifyCreatedItem = async () => ({ ok: true, item: structuredClone(e.stats().created) });
+  const result = await e.run();
+  assert.equal(result.ok, true);
+  assert.equal(e.stats().deletions, 1); assert.equal(e.stats().creations, 1);
+  const state = await e.call('state');
+  assert.equal(state.history.length, 1); assert.equal(state.history[0].review, undefined);
+});
+
+test('a copy Vinted refuses during review leaves the original untouched and reports it', async () => {
+  const e = await engine();
+  e.NS.verifyCreatedItem = async () => inReview();
+  await e.run();
+  e.advance(ITEM_GAP);
+  e.NS.verifyCreatedItem = async () => ({ ok: false, reason: 'missing' });
+  const result = await e.run();
+  assert.equal(result.ok, false); assert.equal(result.error.code, 'review-rejected');
+  assert.equal(e.stats().deletions, 0); assert.ok(e.stats().current);
+  const job = await e.job();
+  assert.equal(job.stage, 'rolled-back'); assert.equal(job.status, 'error');
+});
+
+test('if the original is reserved while the copy is under review, the copy is removed instead', async () => {
+  const e = await engine();
+  e.NS.verifyCreatedItem = async () => inReview();
+  await e.run();
+  e.advance(ITEM_GAP);
+  e.stats().current.is_reserved = true;
+  e.NS.verifyCreatedItem = async () => ({ ok: true, item: structuredClone(e.stats().created) });
+  const result = await e.run();
+  assert.equal(result.ok, false);
+  assert.equal(e.stats().deletions, 0); assert.equal(e.stats().copyDeletions, 1);
+});
+
+test('after 72 h still under review the job is handed to the user, nothing deleted', async () => {
+  const e = await engine();
+  e.NS.verifyCreatedItem = async () => inReview();
+  await e.run();
+  e.advance(73 * 60 * 60 * 1000);
+  const result = await e.run();
+  assert.equal(result.ok, false); assert.equal(result.error.code, 'review-timeout');
+  assert.equal(e.stats().deletions, 0); assert.equal(e.stats().copyDeletions, 0);
+  assert.equal((await e.job()).status, 'error');
+});
+
+test('batch status follows done, review, pending and cancelled listings', async () => {
+  const e = await engine();
+  await e.NS.seedJobs('123', [{ ...makeSource(), id: 11 }, { ...makeSource(), id: 12 }]);
+  await e.call('batch-start', { keys: [key, `${origin}|123|11`, `${origin}|123|12`, `${origin}|123|13`] });
+  e.NS.verifyCreatedItem = async () => inReview();
+  await e.run();
+  let { batch } = await e.call('batch-status');
+  assert.deepEqual({ ...batch.counts }, { done: 0, review: 1, error: 0, running: 0, pending: 2, cancelled: 1 });
+  assert.equal(batch.total, 4); assert.equal(batch.finished, false);
+  assert.ok(batch.nextItemAt > e.clock());
+  e.advance(ITEM_GAP);
+  e.NS.verifyCreatedItem = async () => ({ ok: true, item: structuredClone(e.stats().created) });
+  await e.run();
+  ({ batch } = await e.call('batch-status'));
+  assert.equal(batch.counts.done, 1); assert.equal(batch.counts.review, 0);
+  await e.call('batch-dismiss', { id: batch.id });
+  assert.equal((await e.call('batch-status')).batch, null);
+});
